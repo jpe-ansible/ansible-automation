@@ -63,7 +63,7 @@ jobs:
 
       - name: Verify our values and plays
         run: >-
-          uv run --no-project --with pytest --with ansible-core --with pyyaml python -m pytest tests -q
+          uv run --no-project --with pytest --with ansible-core==2.22.1 --with pyyaml python -m pytest tests -q
 
   gate:
     name: Merge Gate

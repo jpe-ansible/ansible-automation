@@ -2,7 +2,6 @@
 # Workflow engine — OpenBao-sourced secrets (apps domain). OpenBao is the only source: each secret ends in
 # `| default(undef(), true) | mandatory(...)`, so an absent or empty value
 # aborts the play instead of being rendered over a live credential.
-# Mirrors vikunja_group.yml / zammad_group.yml.
 #
 # Both fields are app-namespaced (n8n_*) so the flat merge into bao_apps_secrets
 # never collides with a sibling app's bare field name.
@@ -34,14 +33,8 @@ n8n_docker_encryption_key: >-
   {{ bao_apps_secrets.n8n_encryption_key
      | default(lookup('env', 'N8N_ENCRYPTION_KEY'), true) }}
 
-# The shared cluster has no ingress; reach it by the primary guest's FQDN.
-# Tracks the shared postgres_primary_host switch (group_vars/all): unset -> the
-# stable `postgres` name; set to the apps-tier primary -> that name. A guest
-# hostname is a stable service identifier here, not a hard-coded address.
-#
-# Without this, this app alone keeps the role default while its siblings follow
-# the switch — and a cutover reinitializes that guest as a read-only standby,
-# so its writes would fail against it.
+# The shared database cluster has no ingress; n8n reaches it by the full name of
+# the guest that holds the primary. A standby would refuse its writes.
 n8n_docker_db_host: >-
   {{ (postgres_primary_host if (postgres_primary_host | default('', true) | length > 0) else 'postgres')
      }}.{{ hostvars['localhost']['tofu_data']['domain'] }}

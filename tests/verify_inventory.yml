@@ -1,7 +1,8 @@
 ---
 # The loader gives each play its hosts and the values its roles read.
 #
-# Run (CI does): TOFU_INVENTORY_PATH="$PWD/tests/fixtures/inventory.json" \
+# Run (CI does): PROXMOX_SUBDOMAIN=example.test \
+#   TOFU_INVENTORY_PATH="$PWD/tests/fixtures/inventory.json" \
 #   ansible-playbook tests/verify_inventory.yml
 
 - name: Load the sample inventory
@@ -20,7 +21,9 @@
           - groups.langgraph_group == ['langgraph-a']
           - groups.crawl4ai_group == ['crawl-a']
           - groups.squid_group == ['squid-a']
+          - groups.traefik_group == ['traefik-a']
           - hostvars['squid-a'].container_ip == '192.0.2.46'
+          - hostvars['traefik-a'].container_ip == '192.0.2.48'
           - "'unrelated' not in groups['all']"
 
 - name: Verify the values the Hatchet role reads
@@ -64,3 +67,84 @@
       ansible.builtin.assert:
         that:
           - tofu_data.constants.service_ports.squid_proxy | int == 3128
+
+# Loads the values in the order of a run: role defaults, then all.yml, then
+# service_guests.yml, then the group's file, then the guest's file. A name that neither the role nor this
+# repository defines stops here.
+- name: Verify that every default and value renders
+  hosts: docker_ai_group:n8n_group:dify_group:langgraph_group:crawl4ai_group
+  gather_facts: false
+  vars:
+    verified_group: "{{ group_names | intersect(verified_roles.keys() | list) | first }}"
+    verified_roles:
+      docker_ai_group: {collection: ci, role: hatchet_docker}
+      n8n_group: {collection: apps, role: n8n_docker}
+      dify_group: {collection: ai_apps, role: dify_docker}
+      langgraph_group: {collection: ai_apps, role: langgraph_docker}
+      crawl4ai_group: {collection: ai_apps, role: crawl4ai_docker}
+    verified_role_path: >-
+      {{ verified_roles[verified_group].collection ~ '/roles/' ~ verified_roles[verified_group].role }}
+    verified_defaults: >-
+      {{ query('ansible.builtin.config', 'COLLECTIONS_PATHS') | flatten
+         | product(['/ansible_collections/jacobpevans/' ~ verified_role_path ~ '/defaults'])
+         | map('join') | select('ansible.builtin.directory') | first }}
+    # Not every group or guest has a file. A sample guest has the name of the
+    # real one plus "-a".
+    verified_files: >-
+      {{ [playbook_dir ~ '/../inventory/group_vars/all.yml',
+          playbook_dir ~ '/../inventory/group_vars/service_guests.yml',
+          playbook_dir ~ '/../inventory/group_vars/' ~ verified_group ~ '.yml',
+          playbook_dir ~ '/../inventory/host_vars/' ~ (inventory_hostname | regex_replace('-a$', '')) ~ '.yml']
+         | select('ansible.builtin.file') | list }}
+    # Rendered only during a run: the Dify role sets dify_docker_dsl_name and the
+    # tool names for each agent app it imports, and these defaults read them.
+    verified_at_run_time:
+      - dify_docker_agent_app_api_key_path
+      - dify_docker_agent_mcp_path
+      - dify_docker_dsl_variable_entries
+      - dify_docker_dsl_tool_provider_map
+      - dify_docker_dsl_has_variables
+      - dify_docker_dsl_declared_check_needed
+  tasks:
+    - name: Read the names of the role defaults
+      ansible.builtin.include_vars:
+        dir: "{{ verified_defaults }}"
+        name: verified_default_values
+
+    - name: Keep the names of the defaults and of our values
+      ansible.builtin.set_fact:
+        verified_names: >-
+          {{ (verified_default_values.keys() | list)
+             | union(query('ansible.builtin.file', *verified_files) | map('from_yaml') | map('list') | flatten) }}
+
+    - name: Load the role defaults
+      ansible.builtin.include_vars:
+        dir: "{{ verified_defaults }}"
+
+    - name: Load our values over them
+      ansible.builtin.include_vars:
+        file: "{{ item }}"
+      loop: "{{ verified_files }}"
+
+    - name: Render each value
+      ansible.builtin.assert:
+        that: lookup('ansible.builtin.vars', item) | string | length >= 0
+        quiet: true
+      loop: "{{ verified_names | difference(verified_at_run_time) }}"
+      register: verified_values
+      ignore_errors: true
+
+    # The sample has no secrets. These are the errors of our values and of the
+    # roles for a missing one.
+    - name: Require every value that needs no secret
+      ansible.builtin.assert:
+        that: verified_faults | length == 0
+        fail_msg: >-
+          {{ verified_faults | map(attribute='item') | zip(verified_faults | map(attribute='msg'))
+             | map('join', ': ') | list }}
+      vars:
+        verified_secret_errors: >-
+          OpenBao fetch did not supply it|missing from bao_apps_secrets|is not seeded|openssl rand|N8N_OWNER_PASSWORD
+        verified_faults: >-
+          {{ verified_values.results | selectattr('failed', 'defined') | selectattr('failed')
+             | rejectattr('msg', 'search', verified_secret_errors) | list }}

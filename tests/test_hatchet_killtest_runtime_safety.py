@@ -143,8 +143,15 @@ def test_every_set_fact_and_register_name_is_refused():
         and node.node.node.name == "hostvars"
     }
     assert hostvar_fields <= refused_names, sorted(hostvar_fields - refused_names)
-    caller_overrides = {"container_ip", "host_tags", "ingress_domain", "_task", "_exitstatus"}
+    caller_overrides = {"container_ip", "ingress_domain", "_task", "_exitstatus"}
     assert caller_overrides <= refused_names, sorted(caller_overrides - refused_names)
+
+
+def test_the_inventory_gives_the_controller_no_refused_name():
+    hosts = _load(ROOT / "inventory/hosts.yml")["all"]
+    controller = set(_load(ROOT / "inventory/group_vars/all.yml")) | set(hosts["vars"]) | set(hosts["hosts"]["localhost"])
+    assert not (ROOT / "inventory/host_vars/localhost.yml").exists()
+    assert not controller & set(_refusal_task()["loop"])
 
 
 def test_each_refused_name_with_the_old_sentinel_is_rejected_by_presence():
@@ -258,9 +265,34 @@ def test_imported_preflight_is_bounded_inside_the_run_deadline():
     assert [task["name"] for task in first_play["tasks"][:timer]] == [
         "Refuse caller-supplied inventory, secret and kill-test values",
         "Require the published inventory source",
+        "Require the domain of the alert before a guest is stopped",
         "Set the fixed kill-test time budget and recovery reserve",
     ]
     assert plays[1]["import_playbook"] == "../inventory/load_tofu.yml"
 
     inventory_play = _load(ROOT / "inventory/load_tofu.yml")[0]
     assert inventory_play["gather_facts"] is False
+
+    kill_play = next(
+        play for play in _load(PLAYBOOK) if play.get("name", "").startswith("Kill one Hatchet guest")
+    )
+    placement = next(
+        index for index, task in enumerate(kill_play["tasks"])
+        if task.get("name", "") == "Read live container placement from the cluster"
+    )
+    live_node = next(
+        index for index, task in enumerate(kill_play["tasks"])
+        if task.get("name", "") == "Map each container vmid to its current node"
+    )
+    derive = next(
+        index for index, task in enumerate(kill_play["tasks"])
+        if task.get("name", "").startswith("Derive the target's live node")
+    )
+    assert placement == 0
+    assert placement < live_node < derive
+    assert kill_play["tasks"][placement]["ansible.builtin.command"].split()[:3] == [
+        "timeout",
+        "--kill-after=1",
+        "15",
+    ]
+    assert set(kill_play["tasks"][live_node]["ansible.builtin.set_fact"]) == {"add_lxc_hosts_live_node"}

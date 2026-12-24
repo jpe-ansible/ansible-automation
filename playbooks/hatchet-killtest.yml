@@ -30,13 +30,13 @@
         - openbao_secrets_domain_groups
         - openbao_secrets_active_groups
         - container_ip
-        - host_tags
         - ingress_domain
         - _task
         - _exitstatus
         - hatchet_killtest_tag
         - hatchet_killtest_action
         - add_lxc_hosts_live_node
+        - add_lxc_hosts_placement
         - hatchet_killtest_guests
         - hatchet_killtest_target
         - hatchet_killtest_survivor
@@ -79,6 +79,12 @@
         fail_msg: TOFU_INVENTORY_PATH must be empty; use the published inventory object.
         quiet: true
 
+    - name: Require the domain of the alert before a guest is stopped
+      ansible.builtin.assert:
+        that: lookup('env', 'PROXMOX_SUBDOMAIN') | length > 0
+        fail_msg: PROXMOX_SUBDOMAIN required
+        quiet: true
+
     - name: Set the fixed kill-test time budget and recovery reserve
       ansible.builtin.set_fact:
         hatchet_killtest_budget_seconds: 570
@@ -101,7 +107,41 @@
   vars:
     ansible_become: false
     ansible_python_interpreter: auto_silent
+    ingress_domain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}"
   tasks:
+    # The cluster's answer, not the declared node, is what a power call must target.
+    - name: Read live container placement from the cluster
+      ansible.builtin.command: timeout --kill-after=1 15 pvesh get /cluster/resources --type vm --output-format json
+      delegate_to: "{{ (item.value.role | default(item.key, true)) ~ '.' ~ tofu_data.domain }}"
+      vars:
+        ansible_connection: ssh
+        ansible_user: root
+        ansible_ssh_private_key_file: "{{ lookup('env', 'PROXMOX_SSH_KEY_PATH') }}"
+      register: add_lxc_hosts_placement
+      loop: "{{ tofu_data.nodes | default({}) | dict2items | selectattr('value.commissioned', 'ne', false) | list }}"
+      loop_control:
+        label: "{{ item.key }}"
+      when:
+        - tofu_data.containers is defined
+        - tofu_data.containers | length > 0
+        # The sweep is bounded by its own timeout; skip it once the run has no room left for it.
+        - now(utc=True).timestamp() + 15 < hatchet_killtest_deadline_epoch | float
+      changed_when: false
+      check_mode: false
+      failed_when: false
+      ignore_unreachable: true
+
+    - name: Map each container vmid to its current node
+      ansible.builtin.set_fact:
+        add_lxc_hosts_live_node: >-
+          {{ dict(_lxc | map(attribute='vmid') | map('string') | zip(_lxc | map(attribute='node'))) }}
+      vars:
+        _answer: >-
+          {{ (add_lxc_hosts_placement.results | default([])
+              | selectattr('rc', 'defined') | selectattr('rc', 'equalto', 0)
+              | map(attribute='stdout') | first | default('[]')) }}
+        _lxc: "{{ _answer | from_json | selectattr('type', 'equalto', 'lxc') | list }}"
+
     - name: Read the power token with the Semaphore AppRole login
       ansible.builtin.include_role:
         name: dryvist.homelab.openbao_secrets
@@ -126,9 +166,9 @@
     - name: Derive the guests from the dedicated tag, sorted
       ansible.builtin.set_fact:
         hatchet_killtest_guests: >-
-          {{ groups['all'] | map('extract', hostvars) | selectattr('host_tags', 'defined')
-             | selectattr('host_tags', 'contains', 'hatchet-killtest')
-             | map(attribute='inventory_hostname') | sort }}
+          {{ tofu_data.containers | dict2items | selectattr('value.tags', 'defined')
+             | selectattr('value.tags', 'contains', 'hatchet-killtest')
+             | map(attribute='key') | sort }}
         hatchet_killtest_secret: "{{ openbao_secrets_by_domain['hatchet-killtest'] | default({}) }}"
         hatchet_killtest_ready_port: "{{ tofu_data.constants.service_ports.hatchet_health }}"
         hatchet_killtest_probe_host: "{{ groups['traefik_group'] | default([]) | first | default('') }}"

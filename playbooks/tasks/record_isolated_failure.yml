@@ -1,6 +1,6 @@
 ---
 # Shared rescue task for every independent site.yml play wrapped in
-# block/rescue for play-level failure isolation (issue #672).
+# block/rescue for play-level failure isolation.
 #
 # Root cause: when 100% of a play's targeted hosts fail a task, Ansible's
 # executor (ansible/executor/playbook_executor.py) breaks out of the
