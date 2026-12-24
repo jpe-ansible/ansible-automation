@@ -1,0 +1,40 @@
+---
+# Documentation index: the product versions agents can search, and the tunnel the indexer leaves through.
+
+vpn_exit_docker_private_key: "{{ bao_local_llm_secrets.PROTON_WG_IFACE_PRIVATE_KEY | default('') }}"
+vpn_exit_docker_address: "{{ bao_local_llm_secrets.PROTON_WG_IFACE_ADDRESS | default('') }}"
+vpn_exit_docker_peer_public_key: "{{ bao_local_llm_secrets.PROTON_WG_PEER_PUBLIC_KEY | default('') }}"
+vpn_exit_docker_peer_endpoint: "{{ bao_local_llm_secrets.PROTON_WG_PEER_ENDPOINT | default('') }}"
+
+# Cribl serves the newest version without a number in the address and every older one with it.
+docs_index_docker_products:
+  - name: cribl-stream
+    versions: &cribl_older ["4.12", "4.13", "4.14", "4.15", "4.16", "4.17", "4.18", "4.19", "4.20"]
+    url: https://docs.cribl.io/stream/{version}/
+  - name: cribl-stream
+    versions: &cribl_newest ["4.21"]
+    url: https://docs.cribl.io/stream/
+    refresh: true
+    args: &without_older [--exclude-pattern, '/\/(stream|edge)\/\d+\.\d+\//']
+  - name: cribl-edge
+    versions: *cribl_older
+    url: https://docs.cribl.io/edge/{version}/
+  - name: cribl-edge
+    versions: *cribl_newest
+    url: https://docs.cribl.io/edge/
+    refresh: true
+    args: *without_older
+  - name: splunk-enterprise
+    versions: ["9.2", "9.3", "9.4", "10.0", "10.2", "10.4", "10.6", "10.9"]
+    url: https://help.splunk.com/en/splunk-enterprise/spl-search-reference/{version}/search-commands/bin
+    args:
+      - --scope
+      - hostname
+      - --include-pattern
+      - '/\/en\/splunk-enterprise\/.+\/{version}\//'
+      - --exclude-pattern
+      - '/\.pdf$/'
+      - --max-pages
+      - "5000"
+      - --max-depth
+      - "20"
