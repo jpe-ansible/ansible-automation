@@ -84,7 +84,8 @@ def test_each_service_play_is_isolated_and_the_last_play_reports_the_recorded_na
         assert len(guarded) == 1, play["name"]
         rescue = guarded[0]["rescue"]
         assert len(rescue) == 1, play["name"]
-        assert rescue[0]["ansible.builtin.include_tasks"] == RESCUE_TASKS, play["name"]
+        include = rescue[0]["ansible.builtin.include_tasks"]
+        assert (include["file"] if isinstance(include, dict) else include) == RESCUE_TASKS, play["name"]
         recorded.add(rescue[0]["vars"]["_isolated_play_name"])
 
     assert recorded == ISOLATED_SERVICES
@@ -122,3 +123,14 @@ def test_the_login_header_never_follows_a_redirect():
     for request in requests:
         assert request["follow_redirects"] == "none"
         assert set(request["headers"]) == set(request["unredirected_headers"])
+
+
+def test_the_dify_agent_import_tag_stands_on_steps_only():
+    """The role's tasks inherit the tags of the play and the block, so a tag there would run the whole role."""
+    play = next(play for play in _load(SITE) if play.get("hosts") == "dify_group" and "dify_docker" in _tags(play))
+    (block,) = play["tasks"]
+    assert "dify_agent_import" not in _tags(play) + _tags(block)
+    steps = block["block"] + block["rescue"]
+    assert all(step["tags"] == ["dify_agent_import"] for step in steps)
+    includes = [step["ansible.builtin.include_tasks"] for step in steps if "ansible.builtin.include_tasks" in step]
+    assert all(include["apply"]["tags"] == ["dify_agent_import"] for include in includes)

@@ -83,7 +83,7 @@ other check reads this repository alone. The variable rows are every name `inven
 | `PROXMOX_SSH_KEY_PATH` | the kill test playbook | key for the node read of live container placement |
 | `PROXMOX_SUBDOMAIN` | `inventory/group_vars/all.yml`, `inventory/group_vars/dify_group.yml` | ingress subdomain every fronted vhost lives under |
 | `SECRET_STORE_ADDR` | `inventory/group_vars/dify_group.yml` | OpenBao address handed to the Dify apps |
-| `SECRET_STORE_KV_MOUNT` | `playbooks/tasks/automation_secrets.yml` | KV mount of the settings document, default `secret` |
+| `SECRET_STORE_KV_MOUNT` | `playbooks/tasks/automation_secrets.yml` | KV mount of the settings document, default `secret` as in `openbao_secrets` |
 | `TOFU_INVENTORY_PATH` | the kill test playbook | must be empty, so the kill test uses the published inventory |
 
 ## Validate

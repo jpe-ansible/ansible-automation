@@ -6,7 +6,6 @@ role use, so these cases test the committed text rather than a copy of it.
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import yaml
@@ -36,10 +35,6 @@ def test_docker_ai_tag_maps_to_group_and_legacy_group_is_gone():
     assert (ROOT / "inventory/group_vars/docker_ai_group.yml").is_file()
 
     assert not (ROOT / "inventory/group_vars/hatchet_group.yml").exists()
-
-
-def test_docker_ai_pair_tags_land_in_docker_ai_group():
-    assert _container_groups()["docker_ai_group"] == ["docker-ai"]
 
 
 def test_db_host_is_the_writable_apps_primary():

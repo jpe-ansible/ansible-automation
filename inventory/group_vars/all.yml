@@ -26,13 +26,13 @@ postgres_apps_primary_host: >-
 # direct guest FQDNs live. Technitium serves fronted names only under this
 # subdomain, so a fronted URL built from the apex resolves to the bare guest
 # or nowhere at all, silently bypassing TLS and the Authelia gate.
-ingress_domain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}"
+ingress_domain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') or undef('PROXMOX_SUBDOMAIN required') }}"
 
 # The Vikunja project of the OpenHands task queue; the Hatchet work loop reads it.
 openhands_vikunja_task_project_id: 90
 
 # Subdomain of the model router and the telemetry receiver.
-ai_subdomain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') or undef('PROXMOX_SUBDOMAIN required') }}"
+ai_subdomain: "{{ ingress_domain }}"
 
 # Telemetry receiver of Dify and LangGraph.
 ai_orchestration_otel_endpoint: "https://otel.{{ ai_subdomain }}"
