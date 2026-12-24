@@ -7,7 +7,13 @@
   vars:
     baseline_hosts: docker_ai_group:n8n_group:dify_group:langgraph_group:crawl4ai_group
 
-# The values of our services are read here.
+- name: Read the private values of our services
+  hosts: docker_ai_group:dify_group:langgraph_group:n8n_group:crawl4ai_group
+  gather_facts: false
+  tags: always
+  tasks:
+    - name: Read the settings document and our OpenBao domains
+      ansible.builtin.import_tasks: tasks/automation_secrets.yml
 
 - name: Configure n8n workflow automation
   hosts: n8n_group

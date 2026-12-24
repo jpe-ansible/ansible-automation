@@ -92,9 +92,9 @@ bao_apps_secrets: {}
 # owned by dryvist.homelab.openbao_secrets.
 openbao_secrets_kv_mount: secret
 
-# The runner's BAO_TOKEN is never a writer token.
+# The runner's BAO_TOKEN is never a writer token. The role dify_docker stores the
+# keys it generates with this one.
 openbao_secrets_converge_writer_token: "{{ lookup('env', 'OPENBAO_SEED_WRITER_TOKEN') | default('', true) }}"
-
 
 # OpenAI-compatible model endpoint — the LiteLLM router (the fabric front door) at
 # https://llm.<subdomain>/v1. The tier is now expressed by the MODEL ALIAS the tool
@@ -104,3 +104,32 @@ openbao_secrets_converge_writer_token: "{{ lookup('env', 'OPENBAO_SEED_WRITER_TO
 # so downstream app/systemd configs that read them don't churn.
 ai_orchestration_ollama_base_url: "https://llm.{{ ai_subdomain }}/v1"
 ai_orchestration_model_large_base_url: "https://llm.{{ ai_subdomain }}/v1"
+
+# Machine logins the roles take from the settings document.
+automation_settings_names:
+  - OPENBAO_APPROLE_HATCHET_WORK_LOOP_ROLE_ID
+  - OPENBAO_APPROLE_HATCHET_WORK_LOOP_SECRET_ID
+
+# OpenBao domains our services read.
+automation_secret_domains:
+  - name: apps
+    paths:
+      - apps/hatchet
+      # Logins of the Hatchet work loop: its own, the router and the memory service.
+      - mount: int
+        path: hatchet/work-loop/rw
+      - mount: int
+        path: llm-router/hatchet-work-loop/ro
+        optional: true
+      - mount: int
+        path: hindsight/hatchet-work-loop/ro
+        optional: true
+      - apps/n8n
+      - apps/dify
+      - apps/langgraph
+      - apps/crawl4ai
+  - name: local-llm
+    paths:
+      - ai/dify
+      # Task tool login of the Dify agents.
+      - ai/mcp/vikunja
