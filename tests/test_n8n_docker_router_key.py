@@ -12,7 +12,8 @@ from __future__ import annotations
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULTS = (REPO_ROOT / "roles" / "n8n_docker" / "defaults" / "main.yml").read_text()
+DEFAULTS = (REPO_ROOT / ".ansible" / "collections" / "ansible_collections" / "jacobpevans" / "apps"
+             / "roles" / "n8n_docker" / "defaults" / "main.yml").read_text()
 
 
 def test_llm_api_key_reads_its_own_scoped_router_key() -> None:

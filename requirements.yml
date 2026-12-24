@@ -1,0 +1,52 @@
+---
+# Ansible collections required by this repository.
+collections:
+  # Shared inventory resolution.
+  - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
+    type: git
+    version: v5
+
+  # The n8n and Hatchet roles.
+  - name: https://github.com/jpe-ansible/ansible-collection-apps.git
+    type: git
+    version: v0
+
+  # The Dify, LangGraph and Crawl4AI roles.
+  - name: https://github.com/jpe-ansible/ansible-collection-ai-apps.git
+    type: git
+    version: v0
+
+  # The Dify role reads the LLM router values.
+  - name: https://github.com/jpe-ansible/ansible-collection-llm-router.git
+    type: git
+    version: v0
+
+  # The guest baseline.
+  - name: https://github.com/jpe-ansible/ansible-collection-platform.git
+    type: git
+    version: v0
+
+  - name: https://github.com/jpe-ansible/ansible-collection-observability.git
+    type: git
+    version: v0
+
+  # The Hatchet role.
+  - name: https://github.com/jpe-ansible/ansible-collection-ci.git
+    type: git
+    version: v0
+
+  # Shared inventory resolution uses S3 and secret-store lookups.
+  - name: amazon.aws
+    version: "12.2.0"
+  - name: community.hashi_vault
+    version: "7.1.0"
+
+  # The fan-out run starts a command inside a running container.
+  - name: community.docker
+    version: "5.4.2"
+  - name: community.general
+    version: "14.1.0"
+
+  # The connection to a container that does not answer over ssh.
+  - name: community.proxmox
+    version: "2.1.0"
