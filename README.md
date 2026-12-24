@@ -41,9 +41,9 @@ role `dryvist.homelab.inventory_resolve` picks each container's connection.
 
 The check rows are the test files and the playbook that `pytest` and
 `ansible-playbook` run; the lint rows are the hooks in
-`.pre-commit-config.yaml`. Only `tests/test_n8n_docker_router_key.py` reads an
-installed collection; every other check reads this repository alone. The
-variable rows are every name `inventory/` and `playbooks/` read, found with
+`.pre-commit-config.yaml`. `tests/test_n8n_docker_router_key.py` and
+`tests/verify_inventory.yml` need the collections of `requirements.yml`; every
+other check reads this repository alone. The variable rows are every name `inventory/` and `playbooks/` read, found with
 `git grep -n "lookup('env'\|lookup('ansible.builtin.env')" inventory playbooks`.
 
 | Entry | Where | What it covers |
@@ -52,7 +52,7 @@ variable rows are every name `inventory/` and `playbooks/` read, found with
 | `tests/test_hatchet_deployment.py` | check, `pytest` | container groups, the database host, the cookie secrets, the opt-in fan-out run |
 | `tests/test_hatchet_kill*.py` | check, `pytest` | the kill test: target, restore, tokens, timing, guards, and which files name its secret domain |
 | `tests/test_n8n_docker_router_key.py` | check, `pytest`, needs `jacobpevans.apps` | n8n authenticates with its own scoped router key |
-| `tests/verify_inventory.yml` | check, `ansible-playbook` | the loader resolves a published inventory |
+| `tests/verify_inventory.yml` | check, `ansible-playbook`, needs the collections | the loader resolves an inventory; every default and value renders |
 | `yamllint` | lint, pre-commit | YAML syntax and style to 120 columns |
 | `ansible-lint` | lint, pre-commit | playbooks and inventory |
 | `markdownlint-cli2` | lint, pre-commit | Markdown prose to 160 columns |
