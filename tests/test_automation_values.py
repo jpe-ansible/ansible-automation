@@ -110,3 +110,15 @@ def test_the_loader_adds_a_group_for_every_group_a_play_names():
     named -= IMPLICIT_GROUPS
     assert named
     assert named <= groups
+
+
+def test_the_login_header_never_follows_a_redirect():
+    requests = [
+        task["ansible.builtin.uri"]
+        for task in _tasks(_load(ROOT / "playbooks/tasks/automation_secrets.yml"))
+        if "ansible.builtin.uri" in task
+    ]
+    assert requests
+    for request in requests:
+        assert request["follow_redirects"] == "none"
+        assert set(request["headers"]) == set(request["unredirected_headers"])

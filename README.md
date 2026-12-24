@@ -48,7 +48,7 @@ variable rows are every name `inventory/` and `playbooks/` read, found with
 
 | Entry | Where | What it covers |
 | --- | --- | --- |
-| `tests/test_automation_values.py` | check, `pytest` | secrets play before every role play, per-service failure isolation, the loader's groups |
+| `tests/test_automation_values.py` | check, `pytest` | secrets play first, failure isolation, the loader's groups, no login header on a redirect |
 | `tests/test_hatchet_deployment.py` | check, `pytest` | container groups, the database host, the cookie secrets, the opt-in fan-out run |
 | `tests/test_hatchet_kill*.py` | check, `pytest` | the kill test: target, restore, tokens, timing, guards, and which files name its secret domain |
 | `tests/test_n8n_docker_router_key.py` | check, `pytest`, needs `jacobpevans.apps` | n8n authenticates with its own scoped router key |
