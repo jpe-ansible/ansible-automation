@@ -1,9 +1,6 @@
 ---
 # Values shared by every host this repository works with.
 
-# The published inventory, for the role defaults that read it on the host.
-tofu_data: "{{ hostvars['localhost']['tofu_data'] }}"
-
 # System
 ansible_become: true
 
@@ -19,14 +16,6 @@ postgres_primary_host: "{{ lookup('env', 'POSTGRES_PRIMARY_HOST') | default('', 
 # Guest that holds the primary of the apps database cluster Hatchet uses.
 postgres_apps_primary_host: >-
   {{ lookup('env', 'POSTGRES_APPS_PRIMARY_HOST') | default('postgres-apps', true) }}
-
-# Ingress domain — every Traefik-fronted vhost lives under this name.
-#
-# NOT tofu_data.domain: that is the apex zone, where DHCP guest leases and
-# direct guest FQDNs live. Technitium serves fronted names only under this
-# subdomain, so a fronted URL built from the apex resolves to the bare guest
-# or nowhere at all, silently bypassing TLS and the Authelia gate.
-ingress_domain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') or undef('PROXMOX_SUBDOMAIN required') }}"
 
 # The Vikunja project of the OpenHands task queue; the Hatchet work loop reads it.
 openhands_vikunja_task_project_id: 90
@@ -54,7 +43,7 @@ bao_apps_secrets: {}
 
 # Repository-specific seed inputs. Read behavior and endpoint failover are
 # owned by dryvist.homelab.openbao_secrets.
-openbao_secrets_kv_mount: secret
+openbao_secrets_kv_mount: "{{ lookup('env', 'SECRET_STORE_KV_MOUNT') | default('secret', true) }}"
 
 # The runner's BAO_TOKEN is never a writer token. The role dify_docker stores the
 # keys it generates with this one.

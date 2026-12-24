@@ -68,8 +68,8 @@
         that:
           - tofu_data.constants.service_ports.squid_proxy | int == 3128
 
-# Loads the values in the order of a run: role defaults, then all.yml, then the
-# group's file, then the guest's file. A name that neither the role nor this
+# Loads the values in the order of a run: role defaults, then all.yml, then
+# service_guests.yml, then the group's file, then the guest's file. A name that neither the role nor this
 # repository defines stops here.
 - name: Verify that every default and value renders
   hosts: docker_ai_group:n8n_group:dify_group:langgraph_group:crawl4ai_group
@@ -92,6 +92,7 @@
     # real one plus "-a".
     verified_files: >-
       {{ [playbook_dir ~ '/../inventory/group_vars/all.yml',
+          playbook_dir ~ '/../inventory/group_vars/service_guests.yml',
           playbook_dir ~ '/../inventory/group_vars/' ~ verified_group ~ '.yml',
           playbook_dir ~ '/../inventory/host_vars/' ~ (inventory_hostname | regex_replace('-a$', '')) ~ '.yml']
          | select('ansible.builtin.file') | list }}

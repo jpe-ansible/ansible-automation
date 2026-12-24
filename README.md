@@ -35,7 +35,11 @@ role `dryvist.homelab.inventory_resolve` picks each container's connection.
 ## Adding a service
 
 1. Name its group and tags in `inventory/load_tofu.yml`.
-2. Add its play to `playbooks/site.yml` and its values to `inventory/group_vars/`.
+2. Add the group to `service_guests` in `inventory/hosts.yml`.
+3. Add its play to `playbooks/site.yml` and its values to `inventory/group_vars/`.
+
+`--tags dify_agent_import` imports the Dify agents and changes no container. `--skip-tags dify_agent_import` skips Dify
+altogether.
 
 ## Checks and environment variables
 
@@ -48,7 +52,7 @@ other check reads this repository alone. The variable rows are every name `inven
 
 | Entry | Where | What it covers |
 | --- | --- | --- |
-| `tests/test_automation_values.py` | check, `pytest` | secrets play first, failure isolation, the loader's groups, no login header on a redirect |
+| `tests/test_automation_values.py` | check, `pytest` | secrets first, failure isolation, groups, no login on a redirect, `dify_agent_import` on single steps |
 | `tests/test_hatchet_deployment.py` | check, `pytest` | container groups, the database host, the cookie secrets, the opt-in fan-out run |
 | `tests/test_hatchet_kill*.py` | check, `pytest` | the kill test: target, restore, tokens, timing, guards, and which files name its secret domain |
 | `tests/test_n8n_docker_router_key.py` | check, `pytest`, needs `jacobpevans.apps` | n8n authenticates with its own scoped router key |
@@ -81,9 +85,9 @@ other check reads this repository alone. The variable rows are every name `inven
 | `POSTGRES_APPS_PRIMARY_HOST` | `inventory/group_vars/all.yml` | apps-tier primary, default `postgres-apps` |
 | `POSTGRES_PRIMARY_HOST` | `inventory/group_vars/all.yml` | empty for single-primary, a guest name for streaming replication |
 | `PROXMOX_SSH_KEY_PATH` | the kill test playbook | key for the node read of live container placement |
-| `PROXMOX_SUBDOMAIN` | `inventory/group_vars/all.yml`, `inventory/group_vars/dify_group.yml` | ingress subdomain every fronted vhost lives under |
+| `PROXMOX_SUBDOMAIN` | `service_guests.yml`, `dify_group.yml`, the kill test playbook | ingress subdomain every fronted vhost lives under |
 | `SECRET_STORE_ADDR` | `inventory/group_vars/dify_group.yml` | OpenBao address handed to the Dify apps |
-| `SECRET_STORE_KV_MOUNT` | `playbooks/tasks/automation_secrets.yml` | KV mount of the settings document, default `secret` as in `openbao_secrets` |
+| `SECRET_STORE_KV_MOUNT` | `all.yml`, `automation_secrets.yml` | KV mount of the settings document and the domains, default `secret` |
 | `TOFU_INVENTORY_PATH` | the kill test playbook | must be empty, so the kill test uses the published inventory |
 
 ## Validate

@@ -134,3 +134,16 @@ def test_the_dify_agent_import_tag_stands_on_steps_only():
     assert all(step["tags"] == ["dify_agent_import"] for step in steps)
     includes = [step["ansible.builtin.include_tasks"] for step in steps if "ansible.builtin.include_tasks" in step]
     assert all(include["apply"]["tags"] == ["dify_agent_import"] for include in includes)
+    (role,) = [step["ansible.builtin.include_role"] for step in steps if "ansible.builtin.include_role" in step]
+    assert "apply" not in role
+
+
+def test_the_guest_values_reach_every_group_of_the_loader():
+    loader = _load(LOADER)
+    added = next(
+        task for task in loader[0]["tasks"] if task["name"] == "Add the containers this repository works with"
+    )
+    hosts = _load(ROOT / "inventory/hosts.yml")
+    assert set(hosts["all"]["children"]["service_guests"]["children"]) == set(
+        added["vars"]["inventory_resolve_container_groups"]
+    )

@@ -79,6 +79,12 @@
         fail_msg: TOFU_INVENTORY_PATH must be empty; use the published inventory object.
         quiet: true
 
+    - name: Require the domain of the alert before a guest is stopped
+      ansible.builtin.assert:
+        that: lookup('env', 'PROXMOX_SUBDOMAIN') | length > 0
+        fail_msg: PROXMOX_SUBDOMAIN required
+        quiet: true
+
     - name: Set the fixed kill-test time budget and recovery reserve
       ansible.builtin.set_fact:
         hatchet_killtest_budget_seconds: 570
@@ -101,6 +107,7 @@
   vars:
     ansible_become: false
     ansible_python_interpreter: auto_silent
+    ingress_domain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}"
   tasks:
     # The cluster's answer, not the declared node, is what a power call must target.
     - name: Read live container placement from the cluster
