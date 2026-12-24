@@ -1,0 +1,66 @@
+---
+# The loader gives each play its hosts and the values its roles read.
+#
+# Run (CI does): TOFU_INVENTORY_PATH="$PWD/tests/fixtures/inventory.json" \
+#   ansible-playbook tests/verify_inventory.yml
+
+- name: Load the sample inventory
+  ansible.builtin.import_playbook: ../inventory/load_tofu.yml
+
+- name: Verify the hosts of each group
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Require one host per group, the proxy address and no other container
+      ansible.builtin.assert:
+        that:
+          - groups.docker_ai_group == ['hatchet-a']
+          - groups.n8n_group == ['n8n-a']
+          - groups.dify_group == ['dify-a']
+          - groups.langgraph_group == ['langgraph-a']
+          - groups.crawl4ai_group == ['crawl-a']
+          - groups.squid_group == ['squid-a']
+          - hostvars['squid-a'].container_ip == '192.0.2.46'
+          - "'unrelated' not in groups['all']"
+
+- name: Verify the values the Hatchet role reads
+  hosts: docker_ai_group
+  gather_facts: false
+  tasks:
+    - name: Require the database host in the zone and the work loop switched on
+      ansible.builtin.assert:
+        that:
+          - hatchet_docker_db_host is search('\.example\.test$')
+          - hatchet_docker_work_loop_enabled is true
+
+- name: Verify the values the n8n role reads
+  hosts: n8n_group
+  gather_facts: false
+  tasks:
+    - name: Require the database host in the zone
+      ansible.builtin.assert:
+        that:
+          - n8n_docker_db_host is search('\.example\.test$')
+
+- name: Verify the values the Dify role reads
+  hosts: dify_group
+  gather_facts: false
+  vars:
+    # The role's default reads this port from the constants on the controller.
+    dify_docker_web_port: "{{ hostvars['localhost'].tofu_data.constants.service_ports.dify_web }}"
+  tasks:
+    - name: Require the console address and the one public MCP provider
+      ansible.builtin.assert:
+        that:
+          - dify_docker_console_api_base == 'http://192.0.2.43:8080/console/api'
+          - dify_docker_agent_mcp_providers | length == 1
+          - dify_docker_agent_mcp_providers | map(attribute='name') | list == ['vikunja']
+
+- name: Verify the values the Crawl4AI role reads
+  hosts: crawl4ai_group
+  gather_facts: false
+  tasks:
+    - name: Require the published inventory on the host, for the port of the forward proxy
+      ansible.builtin.assert:
+        that:
+          - tofu_data.constants.service_ports.squid_proxy | int == 3128

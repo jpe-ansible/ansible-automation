@@ -265,6 +265,6 @@ def test_imported_preflight_is_bounded_inside_the_run_deadline():
     inventory_play = _load(ROOT / "inventory/load_tofu.yml")[0]
     assert inventory_play["gather_facts"] is False
 
-    preflight = _load(ROOT / "inventory/load_tofu/add_lxc_hosts.yml")
+    preflight = _load(ROOT / "inventory/load_tofu.yml")
     placement = next(task for task in preflight if task["name"] == "Read live container placement from the cluster")
     assert placement["ansible.builtin.command"].split()[:3] == ["timeout", "--kill-after=1", "15"]

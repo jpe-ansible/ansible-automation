@@ -1,0 +1,31 @@
+---
+# Loads the published infrastructure inventory and adds the containers this
+# repository works with. Managed hosts never live in the static inventory.
+- name: Load infrastructure inventory
+  hosts: localhost
+  become: false
+  gather_facts: false
+  tags: always
+  vars:
+    ansible_become: false
+    ansible_python_interpreter: auto_silent
+  tasks:
+    - name: Resolve the published inventory
+      ansible.builtin.include_role:
+        name: dryvist.homelab.inventory_resolve
+      vars:
+        inventory_resolve_required_keys: [constants, containers, nodes, domain]
+
+    - name: Add the containers this repository works with
+      ansible.builtin.include_role:
+        name: dryvist.homelab.inventory_resolve
+        tasks_from: add_containers
+      vars:
+        inventory_resolve_container_groups:
+          docker_ai_group: [docker-ai]
+          n8n_group: [n8n]
+          dify_group: [dify]
+          langgraph_group: [langgraph]
+          crawl4ai_group: [crawl4ai]
+          # Crawl4AI and Dify reach the internet through it; no play here changes it.
+          squid_group: [squid]
