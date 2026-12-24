@@ -6,6 +6,8 @@ role use, so these cases test the committed text rather than a copy of it.
 
 from __future__ import annotations
 
+import re
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -34,7 +36,20 @@ def test_docker_ai_tag_maps_to_group_and_legacy_group_is_gone():
     assert _container_groups()["docker_ai_group"] == ["docker-ai"]
     assert (ROOT / "inventory/group_vars/docker_ai_group.yml").is_file()
 
-    assert not (ROOT / "inventory/group_vars/hatchet_group.yml").exists()
+    legacy_group = "_".join(("hatchet", "group"))
+    assert not (ROOT / "inventory/group_vars" / f"{legacy_group}.yml").exists()
+    result = subprocess.run(
+        ["git", "grep", "-n", legacy_group],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+
+
+def test_docker_ai_pair_tags_land_in_docker_ai_group():
+    assert _container_groups()["docker_ai_group"] == ["docker-ai"]
 
 
 def test_db_host_is_the_writable_apps_primary():
