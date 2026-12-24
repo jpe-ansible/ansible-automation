@@ -15,6 +15,10 @@
       "squid_proxy": 3128
     }
   },
+  "ingress": [
+    { "name": "hatchet", "backends": ["192.0.2.41"], "health_check": true },
+    { "name": "hatchet-engine", "backends": ["192.0.2.41"], "health_check": true }
+  ],
   "containers": {
     "hatchet-a": { "vmid": 201, "node": "node-a", "ip": "192.0.2.41", "tags": ["docker-ai"] },
     "n8n-a": { "vmid": 202, "node": "node-a", "ip": "192.0.2.42", "tags": ["n8n"] },
