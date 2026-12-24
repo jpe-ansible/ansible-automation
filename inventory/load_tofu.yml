@@ -27,6 +27,7 @@
           dify_group: [dify]
           langgraph_group: [langgraph]
           crawl4ai_group: [crawl4ai]
+          docs_index_group: [docs-index]
           # Crawl4AI and Dify reach the internet through it; no play here changes it.
           squid_group: [squid]
           # The kill test probes a guest's /ready port from an ingress host; no play

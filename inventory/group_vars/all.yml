@@ -80,3 +80,8 @@ automation_secret_domains:
       - ai/dify
       # Task tool login of the Dify agents.
       - ai/mcp/vikunja
+      # WireGuard login of the tunnel that page fetchers leave through.
+      - service: protonvpn
+        instance: freellmapi
+        access: rw
+        optional: true
