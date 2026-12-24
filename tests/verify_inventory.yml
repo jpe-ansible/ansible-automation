@@ -20,7 +20,9 @@
           - groups.langgraph_group == ['langgraph-a']
           - groups.crawl4ai_group == ['crawl-a']
           - groups.squid_group == ['squid-a']
+          - groups.traefik_group == ['traefik-a']
           - hostvars['squid-a'].container_ip == '192.0.2.46'
+          - hostvars['traefik-a'].container_ip == '192.0.2.48'
           - "'unrelated' not in groups['all']"
 
 - name: Verify the values the Hatchet role reads

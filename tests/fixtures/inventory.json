@@ -22,6 +22,7 @@
     "langgraph-a": { "vmid": 204, "node": "node-a", "ip": "192.0.2.44", "tags": ["langgraph"] },
     "crawl-a": { "vmid": 205, "node": "node-a", "ip": "192.0.2.45", "tags": ["crawl4ai"] },
     "squid-a": { "vmid": 206, "node": "node-a", "ip": "192.0.2.46", "tags": ["squid"] },
+    "traefik-a": { "vmid": 208, "node": "node-a", "ip": "192.0.2.48", "tags": ["traefik"] },
     "unrelated": { "vmid": 207, "node": "node-a", "ip": "192.0.2.47", "tags": ["unrelated"] }
   }
 }

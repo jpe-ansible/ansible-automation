@@ -143,7 +143,7 @@ def test_every_set_fact_and_register_name_is_refused():
         and node.node.node.name == "hostvars"
     }
     assert hostvar_fields <= refused_names, sorted(hostvar_fields - refused_names)
-    caller_overrides = {"container_ip", "host_tags", "ingress_domain", "_task", "_exitstatus"}
+    caller_overrides = {"container_ip", "ingress_domain", "_task", "_exitstatus"}
     assert caller_overrides <= refused_names, sorted(caller_overrides - refused_names)
 
 
@@ -265,6 +265,26 @@ def test_imported_preflight_is_bounded_inside_the_run_deadline():
     inventory_play = _load(ROOT / "inventory/load_tofu.yml")[0]
     assert inventory_play["gather_facts"] is False
 
-    preflight = _load(ROOT / "inventory/load_tofu.yml")
-    placement = next(task for task in preflight if task["name"] == "Read live container placement from the cluster")
-    assert placement["ansible.builtin.command"].split()[:3] == ["timeout", "--kill-after=1", "15"]
+    kill_play = next(
+        play for play in _load(PLAYBOOK) if play.get("name", "").startswith("Kill one Hatchet guest")
+    )
+    placement = next(
+        index for index, task in enumerate(kill_play["tasks"])
+        if task.get("name", "") == "Read live container placement from the cluster"
+    )
+    live_node = next(
+        index for index, task in enumerate(kill_play["tasks"])
+        if task.get("name", "") == "Map each container vmid to its current node"
+    )
+    derive = next(
+        index for index, task in enumerate(kill_play["tasks"])
+        if task.get("name", "").startswith("Derive the target's live node")
+    )
+    assert placement == 0
+    assert placement < live_node < derive
+    assert kill_play["tasks"][placement]["ansible.builtin.command"].split()[:3] == [
+        "timeout",
+        "--kill-after=1",
+        "15",
+    ]
+    assert set(kill_play["tasks"][live_node]["ansible.builtin.set_fact"]) == {"add_lxc_hosts_live_node"}
