@@ -50,3 +50,7 @@ collections:
   # The connection to a container that does not answer over ssh.
   - name: community.proxmox
     version: "2.1.0"
+
+  # The callback that prints the time of each task.
+  - name: ansible.posix
+    version: "2.2.2"

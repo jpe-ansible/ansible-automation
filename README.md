@@ -11,7 +11,7 @@ playbooks, a thin inventory and our values. The roles come from collections.
 | Dify, the LLMOps platform | `playbooks/site.yml`, tag `dify_docker` | `dify_group` |
 | LangGraph, the server and Agent Chat UI | `playbooks/site.yml`, tag `langgraph_docker` | `langgraph_group` |
 | Crawl4AI, the web crawling API | `playbooks/site.yml`, tag `crawl4ai_docker` | `crawl4ai_group` |
-| Hatchet kill test A | `playbooks/hatchet-killtest.yml`, not part of `site.yml` | the two guests tagged `hatchet-killtest` |
+| Hatchet kill test A | the kill test playbook in `playbooks/`, not part of `site.yml` | the two guests that carry its tag |
 
 ## Installation
 
@@ -50,16 +50,14 @@ variable rows are every name `inventory/` and `playbooks/` read, found with
 | --- | --- | --- |
 | `tests/test_automation_values.py` | check, `pytest` | secrets play before every role play, per-service failure isolation, the loader's groups |
 | `tests/test_hatchet_deployment.py` | check, `pytest` | container groups, the database host, the cookie secrets, the opt-in fan-out run |
-| `tests/test_hatchet_killtest_playbook.py` | check, `pytest` | derived target, unskippable restore, no token redirects |
-| `tests/test_hatchet_killtest_playbook_timing.py` | check, `pytest` | worst-case timing, restore reconcile, the recovery reserve |
-| `tests/test_hatchet_killtest_runtime_safety.py` | check, `pytest` | the templates the kill test renders and its guards |
-| `tests/test_hatchet_killtest_domain_declarers.py` | check, `pytest` | only the listed files may name the `hatchet-killtest` secret domain |
+| `tests/test_hatchet_kill*.py` | check, `pytest` | the kill test: target, restore, tokens, timing, guards, and which files name its secret domain |
 | `tests/test_n8n_docker_router_key.py` | check, `pytest`, needs `jacobpevans.apps` | n8n authenticates with its own scoped router key |
 | `tests/verify_inventory.yml` | check, `ansible-playbook` | the loader resolves a published inventory |
 | `yamllint` | lint, pre-commit | YAML syntax and style to 120 columns |
 | `ansible-lint` | lint, pre-commit | playbooks and inventory |
 | `markdownlint-cli2` | lint, pre-commit | Markdown prose to 160 columns |
 | `no-old-secret-mounts` | lint, pre-commit | rejects literal old OpenBao mount paths |
+| `no-scripts` | lint, pre-commit | rejects standalone scripts outside `tests/` |
 | `trailing-whitespace`, `end-of-file-fixer`, `check-yaml`, `check-added-large-files` | lint, pre-commit | file hygiene |
 | `BAO_ADDR` | `playbooks/tasks/automation_secrets.yml`, `inventory/group_vars/dify_group.yml` | OpenBao settings read, Dify's fallback address |
 | `BAO_CACERT` | `inventory/group_vars/all.yml` | trust bundle for OpenBao clients, `openbao_ca_path` |
@@ -82,11 +80,11 @@ variable rows are every name `inventory/` and `playbooks/` read, found with
 | `OPENBAO_SEED_WRITER_TOKEN` | `inventory/group_vars/all.yml` | writer token that stores the keys the Dify role generates |
 | `POSTGRES_APPS_PRIMARY_HOST` | `inventory/group_vars/all.yml` | apps-tier primary, default `postgres-apps` |
 | `POSTGRES_PRIMARY_HOST` | `inventory/group_vars/all.yml` | empty for single-primary, a guest name for streaming replication |
-| `PROXMOX_SSH_KEY_PATH` | `playbooks/hatchet-killtest.yml` | key for the node read of live container placement |
+| `PROXMOX_SSH_KEY_PATH` | the kill test playbook | key for the node read of live container placement |
 | `PROXMOX_SUBDOMAIN` | `inventory/group_vars/all.yml`, `inventory/group_vars/dify_group.yml` | ingress subdomain every fronted vhost lives under |
 | `SECRET_STORE_ADDR` | `inventory/group_vars/dify_group.yml` | OpenBao address handed to the Dify apps |
 | `SECRET_STORE_KV_MOUNT` | `playbooks/tasks/automation_secrets.yml` | KV mount of the settings document, default `secret` |
-| `TOFU_INVENTORY_PATH` | `playbooks/hatchet-killtest.yml` | must be empty, so the kill test uses the published inventory |
+| `TOFU_INVENTORY_PATH` | the kill test playbook | must be empty, so the kill test uses the published inventory |
 
 ## Validate
 
