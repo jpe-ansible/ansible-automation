@@ -102,10 +102,7 @@
     ansible_become: false
     ansible_python_interpreter: auto_silent
   tasks:
-    # Read live container placement from any commissioned node; the first answer is used.
-    # Copied from the infrastructure repository's inventory/load_tofu/add_lxc_hosts.yml,
-    # reduced to the node map this run needs; the cluster's answer, not the declared
-    # node, is what a power call must target.
+    # The cluster's answer, not the declared node, is what a power call must target.
     - name: Read live container placement from the cluster
       ansible.builtin.command: timeout --kill-after=1 15 pvesh get /cluster/resources --type vm --output-format json
       delegate_to: "{{ (item.value.role | default(item.key, true)) ~ '.' ~ tofu_data.domain }}"

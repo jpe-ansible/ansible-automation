@@ -1,0 +1,112 @@
+"""Order, isolation and group contracts for our plays and the inventory loader.
+
+These cases read the committed YAML only, so they hold without the collections
+installed.
+"""
+
+from pathlib import Path
+import re
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "playbooks/site.yml"
+KILLTEST = ROOT / "playbooks/hatchet-killtest.yml"
+LOADER = ROOT / "inventory/load_tofu.yml"
+SECRETS_PLAY = "Read the private values of our services"
+GATE_PLAY = "Fail the run if any isolated play recorded a failure"
+RESCUE_TASKS = "tasks/record_isolated_failure.yml"
+# The services whose plays must survive one another's failures.
+ISOLATED_SERVICES = {
+    "crawl4ai_docker",
+    "dify_docker",
+    "hatchet_docker",
+    "langgraph_docker",
+    "n8n_docker",
+}
+# Ansible already knows these; the loader never has to add them.
+IMPLICIT_GROUPS = {"all", "localhost", "ungrouped"}
+
+
+def _load(path):
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def _tasks(node):
+    """Every task, descending into block, rescue and always."""
+    for task in node or []:
+        yield task
+        for key in ("block", "rescue", "always"):
+            yield from _tasks(task.get(key))
+
+
+def _tags(play):
+    tags = play.get("tags", [])
+    return [tags] if isinstance(tags, str) else list(tags)
+
+
+def _hosts(play):
+    hosts = play.get("hosts", [])
+    entries = hosts if isinstance(hosts, list) else [hosts]
+    named = {group for entry in entries for group in str(entry).split(":") if not group.startswith("!")}
+    return named - IMPLICIT_GROUPS - {""}
+
+
+def _converges_a_role(play):
+    """Every service is converged by including a role, so those plays need the secrets."""
+    return any(
+        key.endswith(("include_role", "import_role"))
+        for task in _tasks(play.get("tasks"))
+        for key in task
+    )
+
+
+def test_the_secrets_play_precedes_every_role_play_and_covers_their_hosts():
+    plays = _load(SITE)
+    secrets_at = next(i for i, play in enumerate(plays) if play["name"] == SECRETS_PLAY)
+    converging_at = [i for i, play in enumerate(plays) if _converges_a_role(play)]
+    assert converging_at
+    assert secrets_at < min(converging_at)
+
+    secrets = plays[secrets_at]
+    assert "always" in _tags(secrets), "a tagged run would converge a service without its secrets"
+    needs = set()
+    for play in (plays[i] for i in converging_at):
+        needs |= _hosts(play)
+    assert needs <= _hosts(secrets)
+
+
+def test_each_service_play_is_isolated_and_the_last_play_reports_the_recorded_names():
+    plays = _load(SITE)
+    recorded = set()
+    for play in (play for play in plays if _converges_a_role(play)):
+        guarded = [task for task in play["tasks"] if "rescue" in task]
+        assert len(guarded) == 1, play["name"]
+        rescue = guarded[0]["rescue"]
+        assert len(rescue) == 1, play["name"]
+        assert rescue[0]["ansible.builtin.include_tasks"] == RESCUE_TASKS, play["name"]
+        recorded.add(rescue[0]["vars"]["_isolated_play_name"])
+
+    assert recorded == ISOLATED_SERVICES
+    assert plays[-1]["name"] == GATE_PLAY
+    assert "always" in _tags(plays[-1]), "the gate must run even under --tags"
+
+
+def test_the_loader_adds_a_group_for_every_group_a_play_names():
+    loader = _load(LOADER)
+    added = next(
+        task for task in loader[0]["tasks"] if task["name"] == "Add the containers this repository works with"
+    )
+    groups = set(added["vars"]["inventory_resolve_container_groups"])
+
+    named = set()
+    for path in (SITE, KILLTEST):
+        for play in _load(path):
+            named |= _hosts(play)
+        # A play also reaches a group without naming it in hosts, as the kill test
+        # does when it picks an ingress host to probe from.
+        named |= set(re.findall(r"groups\[\s*'([^']+)'\s*\]", path.read_text(encoding="utf-8")))
+
+    named -= IMPLICIT_GROUPS
+    assert named
+    assert named <= groups
