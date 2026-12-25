@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.1.0...v0.1.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **hatchet_docker:** run one coding job at a time ([#5](https://github.com/jpe-ansible/ansible-automation/issues/5)) ([8963ad3](https://github.com/jpe-ansible/ansible-automation/commit/8963ad3f8f4bf188be2dd8ad06b76cf9e8381a71))
+
 ## 0.1.0 (2026-12-25)
 
 
