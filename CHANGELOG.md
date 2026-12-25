@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.1.1...v0.2.0) (2026-12-25)
+
+
+### Features
+
+* **inventory:** hold the values that the collection roles read from the environment ([#8](https://github.com/jpe-ansible/ansible-automation/issues/8)) ([216cb74](https://github.com/jpe-ansible/ansible-automation/commit/216cb74eb80adad0e022225fb89e45f9cf6e52d5))
+
 ## [0.1.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.1.0...v0.1.1) (2026-12-25)
 
 
