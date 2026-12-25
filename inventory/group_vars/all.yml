@@ -75,6 +75,7 @@ automation_secret_domains:
       - apps/dify
       - apps/langgraph
       - apps/crawl4ai
+      - {path: apps/searxng, optional: true}
   - name: local-llm
     paths:
       - ai/dify

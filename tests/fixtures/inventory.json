@@ -28,6 +28,7 @@
     "squid-a": { "vmid": 206, "node": "node-a", "ip": "192.0.2.46", "tags": ["squid"] },
     "traefik-a": { "vmid": 208, "node": "node-a", "ip": "192.0.2.48", "tags": ["traefik"] },
     "docs-a": { "vmid": 209, "node": "node-a", "ip": "192.0.2.49", "tags": ["docs-index"] },
+    "search-a": { "vmid": 210, "node": "node-a", "ip": "192.0.2.50", "tags": ["searxng"] },
     "unrelated": { "vmid": 207, "node": "node-a", "ip": "192.0.2.47", "tags": ["unrelated"] }
   }
 }

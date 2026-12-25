@@ -24,6 +24,7 @@ ISOLATED_SERVICES = {
     "hatchet_docker",
     "langgraph_docker",
     "n8n_docker",
+    "searxng_docker",
 }
 # Ansible already knows these; the loader never has to add them.
 IMPLICIT_GROUPS = {"all", "localhost", "ungrouped"}

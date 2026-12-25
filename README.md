@@ -1,7 +1,7 @@
 # Ansible Automation
 
 This repository deploys the automation and AI services of the homelab from the
-published infrastructure inventory: six services in containers. It holds
+published infrastructure inventory: seven services in containers. It holds
 playbooks, a thin inventory and our values. The roles come from collections.
 
 | Service | Play | Hosts |
@@ -12,6 +12,7 @@ playbooks, a thin inventory and our values. The roles come from collections.
 | LangGraph, the server and Agent Chat UI | `playbooks/site.yml`, tag `langgraph_docker` | `langgraph_group` |
 | Crawl4AI, the web crawling API | `playbooks/site.yml`, tag `crawl4ai_docker` | `crawl4ai_group` |
 | Documentation index | `playbooks/site.yml`, tag `docs_index_docker`; adding `docs_index_scrape` also indexes missing versions | `docs_index_group` |
+| SearXNG, the web search API | `playbooks/site.yml`, tag `searxng_docker` | `searxng_group` |
 | Hatchet kill test A | the kill test playbook in `playbooks/`, not part of `site.yml` | the two guests that carry its tag |
 
 ## Installation
