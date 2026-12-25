@@ -1,0 +1,7 @@
+---
+searxng_docker_secret_key: "{{ bao_apps_secrets.searxng_secret_key | default('') }}"
+# Engine requests and image pulls leave through the forward proxy only.
+searxng_docker_proxy_url: >-
+  http://{{ groups['squid_group'] | default([]) | map('extract', hostvars, 'container_ip') | select('truthy') | first
+     | mandatory('no guest with the tag squid and an address in the published inventory')
+  }}:{{ tofu_data.constants.service_ports.squid_proxy }}
