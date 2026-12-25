@@ -1,0 +1,5 @@
+---
+# What the crawl4ai_docker role needs from this environment.
+crawl4ai_docker_api_token: >-
+  {{ (bao_apps_secrets | default({})).crawl4ai_api_token
+     | default(lookup('env', 'CRAWL4AI_API_TOKEN'), true) }}

@@ -218,3 +218,43 @@ dify_docker_agent_mcp_providers: >-
 dify_docker_publish_agent_mcp_apps: >-
   {{ dify_public_publish_agent_mcp_apps
      + (lookup('env', 'DIFY_PRIVATE_PUBLISH_AGENT_MCP_APPS') | default('[]', true) | from_json) }}
+
+# What the dify_docker role needs from this environment.
+dify_docker_db_password: >-
+  {{ lookup('env', 'DIFY_DB_PASSWORD')
+     or undef('DIFY_DB_PASSWORD must be set (openssl rand -base64 24; store in SOPS)') }}
+dify_docker_redis_password: >-
+  {{ lookup('env', 'DIFY_REDIS_PASSWORD')
+     or undef('DIFY_REDIS_PASSWORD must be set (openssl rand -base64 24; store in SOPS)') }}
+dify_docker_sandbox_api_key: >-
+  {{ lookup('env', 'DIFY_SANDBOX_API_KEY')
+     or undef('DIFY_SANDBOX_API_KEY must be set (openssl rand -base64 24; store in SOPS)') }}
+dify_docker_weaviate_api_key: >-
+  {{ lookup('env', 'DIFY_WEAVIATE_API_KEY')
+     or undef('DIFY_WEAVIATE_API_KEY must be set (openssl rand -base64 24; store in SOPS)') }}
+dify_docker_plugin_daemon_key: >-
+  {{ lookup('env', 'DIFY_PLUGIN_DAEMON_KEY')
+     or undef('DIFY_PLUGIN_DAEMON_KEY must be set (openssl rand -base64 24; store in SOPS)') }}
+dify_docker_inner_api_key: >-
+  {{ lookup('env', 'DIFY_INNER_API_KEY')
+     or undef('DIFY_INNER_API_KEY must be set (openssl rand -base64 24; store in SOPS)') }}
+dify_docker_agent_api_token: >-
+  {{ lookup('env', 'DIFY_AGENT_API_TOKEN') }}
+dify_docker_agent_server_secret_key: >-
+  {{ lookup('env', 'DIFY_AGENT_SERVER_SECRET_KEY') }}
+dify_docker_agent_local_sandbox_auth_token: >-
+  {{ lookup('env', 'DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN') }}
+dify_docker_public_url: >-
+  https://dify.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
+  or undef('PROXMOX_SUBDOMAIN required') }}
+dify_docker_admin_email: >-
+  {{ (bao_local_llm_secrets | default({}, true)).get('DIFY_ADMIN_EMAIL', '')
+     or lookup('env', 'DIFY_ADMIN_EMAIL')
+     or (dify_docker_admin_email_discovered | default('')) }}
+dify_docker_admin_password: >-
+  {{ (bao_local_llm_secrets | default({}, true)).get('DIFY_ADMIN_PASSWORD', '')
+     or lookup('env', 'DIFY_ADMIN_PASSWORD') }}
+dify_docker_agent_issuer_role_id: >-
+  {{ lookup('env', dify_docker_agent_issuer_env_names.role_id) | default('', true) }}
+dify_docker_agent_issuer_secret_id: >-
+  {{ lookup('env', dify_docker_agent_issuer_env_names.secret_id) | default('', true) }}
