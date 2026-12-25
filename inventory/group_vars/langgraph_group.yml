@@ -1,0 +1,4 @@
+---
+# What the langgraph_docker role needs from this environment.
+langgraph_docker_subdomain: >-
+  {{ lookup('env', 'PROXMOX_SUBDOMAIN') or undef('PROXMOX_SUBDOMAIN required') }}
