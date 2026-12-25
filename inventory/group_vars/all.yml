@@ -1,9 +1,6 @@
 ---
 # Values shared by every host this repository works with.
 
-# The published inventory, for the role defaults that read it on the host.
-tofu_data: "{{ hostvars['localhost']['tofu_data'] }}"
-
 # System
 ansible_become: true
 
@@ -12,98 +9,48 @@ openbao_ca_path: >-
   {{ lookup('env', 'BAO_CACERT')
      | default('/etc/ssl/certs/ca-certificates.crt', true) }}
 
-# Shared-Postgres primary host — the switch for the streaming-replication
-# topology (issue #138). Empty = single-primary: every postgres-tagged guest is
-# its own primary and apps reach the DB by the stable `postgres` name. Set to
-# the primary guest's inventory hostname to make that guest primary and every
-# OTHER postgres-tagged guest a hot standby streaming from it.
-#
-# This env lookup is only the fallback for groups WITHOUT a committed
-# declaration: the apps cluster declares its primary in postgres_group.yml
-# (group_vars beats all.yml, so POSTGRES_PRIMARY_HOST cannot reach it). For a
-# deliberate failover there, override with `-e postgres_primary_host=...`.
-# The postgres role and the app *_db_host both read this.
+# Guest that holds the primary of the shared database cluster n8n uses. Empty
+# means the guest named `postgres`.
 postgres_primary_host: "{{ lookup('env', 'POSTGRES_PRIMARY_HOST') | default('', true) }}"
 
-# One routing authority for the shared apps PostgreSQL cluster and all of its
-# clients. Keeping this scoped name in all.yml makes it visible to the
-# postgres, Nautobot, Vikunja, and Zammad groups without exposing those hosts
-# to each other's role vars. Override this one value for a deliberate apps-tier
-# failover; unrelated PostgreSQL tiers do not consume it.
+# Guest that holds the primary of the apps database cluster Hatchet uses.
 postgres_apps_primary_host: >-
   {{ lookup('env', 'POSTGRES_APPS_PRIMARY_HOST') | default('postgres-apps', true) }}
 
-# Ingress domain — every Traefik-fronted vhost lives under this name.
-#
-# NOT tofu_data.domain: that is the apex zone, where DHCP guest leases and
-# direct guest FQDNs live. Technitium serves fronted names only under this
-# subdomain, so a fronted URL built from the apex resolves to the bare guest
-# or nowhere at all, silently bypassing TLS and the Authelia gate.
-ingress_domain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}"
-
-# The Vikunja project that holds the OpenHands task queue. The openhands host
-# pulls tasks from it and the vikunja host scopes the openhands agent role to
-# it, so both groups read this one value.
+# The Vikunja project of the OpenHands task queue; the Hatchet work loop reads it.
 openhands_vikunja_task_project_id: 90
 
-# Shared Cribl Stream OTLP/HTTP receiver — every OTEL-emitting component points
-# here, so this is global rather than scoped to ai_orchestration_group.yml
-# (roles outside that group, e.g. hermes_agent/open_webui, reference it too).
-ai_subdomain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') or undef('PROXMOX_SUBDOMAIN required') }}"
+# Subdomain of the model router and the telemetry receiver.
+ai_subdomain: "{{ ingress_domain }}"
 
-# The OTLP receiver is Cribl Stream's in_otel input, reached through the otel
-# front door on HTTPS (Traefik, port 443). Stream sends traces to Langfuse and
-# Phoenix; metrics also go to VictoriaMetrics and Splunk. Cribl Edge remains
-# the per-guest session-log collector, not the OTLP receiver.
+# Telemetry receiver of Dify and LangGraph.
 ai_orchestration_otel_endpoint: "https://otel.{{ ai_subdomain }}"
 
+# Longest time one model request may take: the wait for a slot plus the answer.
+# Dify ends a workflow after their sum.
 ai_router_request_timeout_seconds: 2400
-
-# Tier 2 adds waiting time to the existing client and attempt budgets.
 ai_tier_2_wait_timeout_seconds: 43200
-
 ai_tier_2_router_request_timeout_seconds: >-
   {{ (ai_tier_2_wait_timeout_seconds | int) + (ai_router_request_timeout_seconds | int) }}
 
-# Agent runners accept work up to this shared cap. LiteLLM handles backend
-# saturation and fallback, so this value does not track any serving profile.
+# Number of Dify workers.
 ai_agent_default_concurrency: 8
 
-# Resource-domain secrets fetched from OpenBao by the openbao_secrets pre-play.
-# Defaults to an empty dict so every consumer's
-# `bao_local_llm_secrets.X | default(lookup('env','X'), true)` resolves even
-# when the fetch is skipped (BAO_ADDR unset, or the domain's role_id/secret_id
-# envs unset) or the host is outside the openbao_secrets play. The pre-play
-# overrides this per host when active. bao_ai_public_secrets is the same
-# shape for the `ai-public` domain (see ai_default_model above): empty here
-# resolves to the ai_default_model literal fallback until that domain's
-# AppRole exists and secret/ai/public/brain is seeded.
+# playbooks/tasks/automation_secrets.yml sets both for each run. The empty
+# defaults let a check without OpenBao render the values.
 bao_local_llm_secrets: {}
-
-# Same floor for the `apps` domain. It was missing while two roles already read
-# it (hindsight_docker, and now llm_router's database login), so any run that
-# skipped the Phase 0 fetch — BAO_ADDR unset, a --tags run that excludes it,
-# molecule — raised "bao_apps_secrets is undefined" instead of falling through
-# to the env fallback the consumers were written to expect. An empty dict makes
-# that fallback reachable, which is the whole point of the bao-first pattern.
 bao_apps_secrets: {}
 
 # Repository-specific seed inputs. Read behavior and endpoint failover are
 # owned by dryvist.homelab.openbao_secrets.
-openbao_secrets_kv_mount: secret
+openbao_secrets_kv_mount: "{{ lookup('env', 'SECRET_STORE_KV_MOUNT') | default('secret', true) }}"
 
 # The runner's BAO_TOKEN is never a writer token. The role dify_docker stores the
 # keys it generates with this one.
 openbao_secrets_converge_writer_token: "{{ lookup('env', 'OPENBAO_SEED_WRITER_TOKEN') | default('', true) }}"
 
-# OpenAI-compatible model endpoint — the LiteLLM router (the fabric front door) at
-# https://llm.<subdomain>/v1. The tier is now expressed by the MODEL ALIAS the tool
-# requests (large: gpt-oss-120b/qwen3-coder; light: hermes-4-14b/qwen3-4b/embeddings),
-# so both endpoints below point at the SAME router — the host topology behind each
-# alias is swappable with no app change and no IP is stored. Both var NAMES are kept
-# so downstream app/systemd configs that read them don't churn.
+# Model router: Dify and LangGraph send every model request there.
 ai_orchestration_ollama_base_url: "https://llm.{{ ai_subdomain }}/v1"
-ai_orchestration_model_large_base_url: "https://llm.{{ ai_subdomain }}/v1"
 
 # Machine logins the roles take from the settings document.
 automation_settings_names:

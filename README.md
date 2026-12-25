@@ -11,6 +11,7 @@ playbooks, a thin inventory and our values. The roles come from collections.
 | Dify, the LLMOps platform | `playbooks/site.yml`, tag `dify_docker` | `dify_group` |
 | LangGraph, the server and Agent Chat UI | `playbooks/site.yml`, tag `langgraph_docker` | `langgraph_group` |
 | Crawl4AI, the web crawling API | `playbooks/site.yml`, tag `crawl4ai_docker` | `crawl4ai_group` |
+| Hatchet kill test A | the kill test playbook in `playbooks/`, not part of `site.yml` | the two guests that carry its tag |
 
 ## Installation
 
@@ -34,52 +35,60 @@ role `dryvist.homelab.inventory_resolve` picks each container's connection.
 ## Adding a service
 
 1. Name its group and tags in `inventory/load_tofu.yml`.
-2. Add its play to `playbooks/site.yml` and its values to `inventory/group_vars/`.
+2. Add the group to `service_guests` in `inventory/hosts.yml`.
+3. Add its play to `playbooks/site.yml` and its values to `inventory/group_vars/`.
 
-## Runtime environment variable names
+`--tags dify_agent_import` imports the Dify agents and changes no container. `--skip-tags dify_agent_import` skips Dify
+altogether.
 
-- `BAO_ADDR`
-- `BAO_CACERT`
-- `BAO_TOKEN`
-- `CRAWL4AI_API_TOKEN`
-- `DIFY_ADMIN_EMAIL`
-- `DIFY_ADMIN_PASSWORD`
-- `DIFY_AGENT_API_TOKEN`
-- `DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN`
-- `DIFY_AGENT_SERVER_SECRET_KEY`
-- `DIFY_DB_PASSWORD`
-- `DIFY_INNER_API_KEY`
-- `DIFY_PLUGIN_DAEMON_KEY`
-- `DIFY_PRIVATE_AGENT_DSLS`
-- `DIFY_PRIVATE_AGENT_DSL_TOKEN`
-- `DIFY_PRIVATE_AGENT_MCP_PROVIDERS`
-- `DIFY_PRIVATE_AGENT_TOOL_PROVIDERS`
-- `DIFY_PRIVATE_PUBLISH_AGENT_MCP_APPS`
-- `DIFY_PR_AUTOMATION_REPOS`
-- `DIFY_REDIS_PASSWORD`
-- `DIFY_SANDBOX_API_KEY`
-- `DIFY_SECRET_KEY`
-- `DIFY_VIKUNJA_CLERK_ALLOWED_PROJECTS`
-- `DIFY_VIKUNJA_CLERK_DENIED_PROJECTS`
-- `DIFY_VIKUNJA_CLERK_INBOX_PROJECT_ID`
-- `DIFY_VIKUNJA_TRIAGE_ALLOWED_PROJECTS`
-- `DIFY_VIKUNJA_TRIAGE_DENIED_PROJECTS`
-- `DIFY_VIKUNJA_TRIAGE_RANK_ONLY_PROJECTS`
-- `DIFY_VIKUNJA_TRIAGE_READONLY_PROJECTS`
-- `DIFY_WEAVIATE_API_KEY`
-- `N8N_DB_PASSWORD`
-- `N8N_ENCRYPTION_KEY`
-- `N8N_OWNER_EMAIL`
-- `N8N_OWNER_PASSWORD`
-- `OPENBAO_APPROLE_DIFY_AGENT_SECRET_ID_ISSUER_ROLE_ID`
-- `OPENBAO_APPROLE_DIFY_AGENT_SECRET_ID_ISSUER_SECRET_ID`
-- `OPENHANDS_VIKUNJA_TASK_REPO_ALLOWLIST`
-- `PROXMOX_SSH_KEY_PATH`
-- `PROXMOX_SUBDOMAIN`
-- `SECRET_STORE_ADDR`
-- `TOFU_INVENTORY_PATH`
-- `TOFU_INVENTORY_S3_URI`
-- `WORK_LOOP_SKIP_TOPICS`
+## Checks and environment variables
+
+The check rows are the test files and the playbook that `pytest` and
+`ansible-playbook` run; the lint rows are the hooks in
+`.pre-commit-config.yaml`. `tests/test_n8n_docker_router_key.py` and
+`tests/verify_inventory.yml` need the collections of `requirements.yml`; every
+other check reads this repository alone. The variable rows are every name `inventory/` and `playbooks/` read, found with
+`git grep -n "lookup('env'\|lookup('ansible.builtin.env')" inventory playbooks`.
+
+| Entry | Where | What it covers |
+| --- | --- | --- |
+| `tests/test_automation_values.py` | check, `pytest` | secrets first, failure isolation, groups, no login on a redirect, `dify_agent_import` on single steps |
+| `tests/test_hatchet_deployment.py` | check, `pytest` | container groups, the database host, the cookie secrets, the opt-in fan-out run |
+| `tests/test_hatchet_kill*.py` | check, `pytest` | the kill test: target, restore, tokens, timing, guards, and which files name its secret domain |
+| `tests/test_n8n_docker_router_key.py` | check, `pytest`, needs `jacobpevans.apps` | n8n authenticates with its own scoped router key |
+| `tests/verify_inventory.yml` | check, `ansible-playbook`, needs the collections | the loader resolves an inventory; every default and value renders |
+| `yamllint` | lint, pre-commit | YAML syntax and style to 120 columns |
+| `ansible-lint` | lint, pre-commit | playbooks and inventory |
+| `markdownlint-cli2` | lint, pre-commit | Markdown prose to 160 columns |
+| `no-old-secret-mounts` | lint, pre-commit | rejects literal old OpenBao mount paths |
+| `no-scripts` | lint, pre-commit | rejects standalone scripts outside `tests/` |
+| `trailing-whitespace`, `end-of-file-fixer`, `check-yaml`, `check-added-large-files` | lint, pre-commit | file hygiene |
+| `BAO_ADDR` | `playbooks/tasks/automation_secrets.yml`, `inventory/group_vars/dify_group.yml` | OpenBao settings read, Dify's fallback address |
+| `BAO_CACERT` | `inventory/group_vars/all.yml` | trust bundle for OpenBao clients, `openbao_ca_path` |
+| `BAO_TOKEN` | `playbooks/tasks/automation_secrets.yml` | reads the platform settings document of machine logins |
+| `DIFY_PR_AUTOMATION_REPOS` | `inventory/group_vars/dify_group.yml` | repositories the PR-automation app watches |
+| `DIFY_PRIVATE_AGENT_DSLS` | `inventory/group_vars/dify_group.yml` | private agent DSL documents, as JSON |
+| `DIFY_PRIVATE_AGENT_DSL_TOKEN` | `inventory/group_vars/dify_group.yml` | token that pulls those DSLs |
+| `DIFY_PRIVATE_AGENT_MCP_PROVIDERS` | `inventory/group_vars/dify_group.yml` | extra MCP providers, as JSON |
+| `DIFY_PRIVATE_AGENT_TOOL_PROVIDERS` | `inventory/group_vars/dify_group.yml` | extra tool providers, as JSON |
+| `DIFY_PRIVATE_PUBLISH_AGENT_MCP_APPS` | `inventory/group_vars/dify_group.yml` | published MCP apps, as JSON |
+| `DIFY_SECRET_KEY` | `inventory/group_vars/dify_group.yml` | fallback when the secret store has no Dify secret key |
+| `DIFY_VIKUNJA_CLERK_ALLOWED_PROJECTS` | `inventory/group_vars/dify_group.yml` | clerk write scope, as JSON |
+| `DIFY_VIKUNJA_CLERK_DENIED_PROJECTS` | `inventory/group_vars/dify_group.yml` | clerk denials, as JSON |
+| `DIFY_VIKUNJA_CLERK_INBOX_PROJECT_ID` | `inventory/group_vars/dify_group.yml` | clerk inbox project |
+| `DIFY_VIKUNJA_TRIAGE_ALLOWED_PROJECTS` | `inventory/group_vars/dify_group.yml` | triage scope, as JSON |
+| `DIFY_VIKUNJA_TRIAGE_DENIED_PROJECTS` | `inventory/group_vars/dify_group.yml` | triage denials, as JSON |
+| `DIFY_VIKUNJA_TRIAGE_RANK_ONLY_PROJECTS` | `inventory/group_vars/dify_group.yml` | projects triage ranks but never writes |
+| `DIFY_VIKUNJA_TRIAGE_READONLY_PROJECTS` | `inventory/group_vars/dify_group.yml` | projects triage reads only |
+| `N8N_ENCRYPTION_KEY` | `inventory/group_vars/n8n_group.yml` | fallback when the secret store has no n8n encryption key |
+| `OPENBAO_SEED_WRITER_TOKEN` | `inventory/group_vars/all.yml` | writer token that stores the keys the Dify role generates |
+| `POSTGRES_APPS_PRIMARY_HOST` | `inventory/group_vars/all.yml` | apps-tier primary, default `postgres-apps` |
+| `POSTGRES_PRIMARY_HOST` | `inventory/group_vars/all.yml` | empty for single-primary, a guest name for streaming replication |
+| `PROXMOX_SSH_KEY_PATH` | the kill test playbook | key for the node read of live container placement |
+| `PROXMOX_SUBDOMAIN` | `service_guests.yml`, `dify_group.yml`, the kill test playbook | ingress subdomain every fronted vhost lives under |
+| `SECRET_STORE_ADDR` | `inventory/group_vars/dify_group.yml` | OpenBao address handed to the Dify apps |
+| `SECRET_STORE_KV_MOUNT` | `all.yml`, `automation_secrets.yml` | KV mount of the settings document and the domains, default `secret` |
+| `TOFU_INVENTORY_PATH` | the kill test playbook | must be empty, so the kill test uses the published inventory |
 
 ## Validate
 

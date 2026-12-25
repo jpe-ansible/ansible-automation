@@ -1,0 +1,14 @@
+---
+# Values of every container load_tofu.yml adds. The controller does not get them: the
+# kill test refuses to start when one of these names is already set there.
+
+# The published inventory, for the role defaults that read it on the host.
+tofu_data: "{{ hostvars['localhost']['tofu_data'] }}"
+
+# Ingress domain — every Traefik-fronted vhost lives under this name.
+#
+# NOT tofu_data.domain: that is the apex zone, where DHCP guest leases and
+# direct guest FQDNs live. Technitium serves fronted names only under this
+# subdomain, so a fronted URL built from the apex resolves to the bare guest
+# or nowhere at all, silently bypassing TLS and the Authelia gate.
+ingress_domain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') or undef('PROXMOX_SUBDOMAIN required') }}"
