@@ -38,3 +38,74 @@ n8n_docker_encryption_key: >-
 n8n_docker_db_host: >-
   {{ (postgres_primary_host if (postgres_primary_host | default('', true) | length > 0) else 'postgres')
      }}.{{ hostvars['localhost']['tofu_data']['domain'] }}
+
+n8n_docker_credentials:
+  - id: &bot_id officialFeedsBot
+    name: &bot_name Feed notifications
+    type: slackApi
+    data:
+      accessToken: >-
+        {{ hostvars['localhost'].openbao_secrets_by_domain['n8n-slack'].bot_token
+           | default(undef(), true)
+           | mandatory('Slack bot token missing: OpenBao fetch did not supply it') }}
+
+n8n_docker_workflows:
+  - id: officialNewsFeed
+    name: Official news feeds
+    active: false
+    settings: {executionOrder: v1}
+    nodes:
+      - id: whenaireset
+        name: When AI Reset
+        type: n8n-nodes-base.rssFeedReadTrigger
+        typeVersion: 1
+        position: [0, 0]
+        parameters:
+          feedUrl: https://whenaireset.com/feed.xml
+          pollTimes: &five_minutes
+            item: [{mode: everyX, unit: minutes, value: 5}]
+      - id: openai
+        name: OpenAI News
+        type: n8n-nodes-base.rssFeedReadTrigger
+        typeVersion: 1
+        position: [0, 200]
+        parameters:
+          feedUrl: https://openai.com/news/rss.xml
+          pollTimes: *five_minutes
+      - id: claude
+        name: Claude Status
+        type: n8n-nodes-base.rssFeedReadTrigger
+        typeVersion: 1
+        position: [0, 400]
+        parameters:
+          feedUrl: https://status.claude.com/history.rss
+          pollTimes: *five_minutes
+      - id: post
+        name: Post item
+        type: n8n-nodes-base.slack
+        typeVersion: 2.3
+        position: [320, 200]
+        credentials:
+          slackApi: {id: *bot_id, name: *bot_name}
+        parameters:
+          authentication: accessToken
+          resource: message
+          operation: post
+          select: channel
+          channelId:
+            __rl: true
+            mode: name
+            value: >-
+              {{ bao_apps_secrets.n8n_feeds_channel | default(undef(), true)
+                 | mandatory('News channel missing: OpenBao apps/n8n has no n8n_feeds_channel') }}
+          messageType: text
+          text: |-
+            {% raw %}={{ $prevNode.name }}
+            {{ $json.title }}
+            {{ $json.link }}{% endraw %}
+          otherOptions: {includeLinkToWorkflow: false, unfurl_links: false, unfurl_media: false}
+    connections:
+      When AI Reset: &post_item
+        main: [[{node: Post item, type: main, index: 0}]]
+      OpenAI News: *post_item
+      Claude Status: *post_item

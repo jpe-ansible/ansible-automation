@@ -75,6 +75,13 @@ automation_secret_domains:
       - apps/dify
       - apps/langgraph
       - apps/crawl4ai
+  # Keep the bot credential out of the app values shared with other guests.
+  - name: n8n-slack
+    credential_domain: apps
+    paths:
+      - mount: secrets-external
+        path: slack/homelab-ops/rw
+        enabled: "{{ groups['n8n_group'] | intersect(ansible_play_hosts_all) | length > 0 }}"
   - name: local-llm
     paths:
       - ai/dify

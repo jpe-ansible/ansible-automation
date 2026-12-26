@@ -158,3 +158,23 @@ def test_the_guest_values_reach_every_group_of_the_loader():
     assert set(hosts["all"]["children"]["service_guests"]["children"]) == set(
         added["vars"]["inventory_resolve_container_groups"]
     )
+
+
+def test_each_news_feed_posts_to_the_same_slack_channel_every_five_minutes():
+    values = _load(ROOT / "inventory/group_vars/n8n_group.yml")
+    (workflow,) = values["n8n_docker_workflows"]
+    (bot,) = values["n8n_docker_credentials"]
+    *feeds, post = workflow["nodes"]
+    assert [feed["parameters"]["feedUrl"] for feed in feeds] == [
+        "https://whenaireset.com/feed.xml", "https://openai.com/news/rss.xml", "https://status.claude.com/history.rss"
+    ]
+    for feed in feeds:
+        assert feed["type"] == "n8n-nodes-base.rssFeedReadTrigger"
+        assert feed["parameters"]["pollTimes"] == {"item": [{"mode": "everyX", "unit": "minutes", "value": 5}]}
+        assert workflow["connections"][feed["name"]] == {"main": [[{"node": post["name"], "type": "main", "index": 0}]]}
+    assert post["type"] == "n8n-nodes-base.slack"
+    assert bot["type"] == "slackApi" and post["credentials"]["slackApi"]["id"] == bot["id"]
+    params = post["parameters"]
+    assert params["channelId"]["value"].startswith("{{ bao_apps_secrets.n8n_feeds_channel |")
+    assert params["text"] == "{% raw %}={{ $prevNode.name }}\n{{ $json.title }}\n{{ $json.link }}{% endraw %}"
+    assert params["otherOptions"] == {"includeLinkToWorkflow": False, "unfurl_links": False, "unfurl_media": False}
