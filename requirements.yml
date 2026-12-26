@@ -11,10 +11,10 @@ collections:
     type: git
     version: v0
 
-  # The Dify, LangGraph and Crawl4AI roles.
+  # The Dify, LangGraph, Crawl4AI and search service roles.
   - name: https://github.com/jpe-ansible/ansible-collection-ai-apps.git
     type: git
-    version: v0
+    version: v0.4.1
 
   # The Dify role reads the LLM router values.
   - name: https://github.com/jpe-ansible/ansible-collection-llm-router.git

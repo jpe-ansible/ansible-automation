@@ -20,6 +20,7 @@
           - groups.dify_group == ['dify-a']
           - groups.langgraph_group == ['langgraph-a']
           - groups.crawl4ai_group == ['crawl-a']
+          - groups.searxng_group == ['search-a']
           - groups.squid_group == ['squid-a']
           - groups.traefik_group == ['traefik-a']
           - hostvars['squid-a'].container_ip == '192.0.2.46'
@@ -72,7 +73,7 @@
 # service_guests.yml, then the group's file, then the guest's file. A name that neither the role nor this
 # repository defines stops here.
 - name: Verify that every default and value renders
-  hosts: docker_ai_group:n8n_group:dify_group:langgraph_group:crawl4ai_group
+  hosts: docker_ai_group:n8n_group:dify_group:langgraph_group:crawl4ai_group:searxng_group
   gather_facts: false
   vars:
     verified_group: "{{ group_names | intersect(verified_roles.keys() | list) | first }}"
@@ -82,6 +83,7 @@
       dify_group: {collection: ai_apps, role: dify_docker}
       langgraph_group: {collection: ai_apps, role: langgraph_docker}
       crawl4ai_group: {collection: ai_apps, role: crawl4ai_docker}
+      searxng_group: {collection: ai_apps, role: searxng_docker}
     verified_role_path: >-
       {{ verified_roles[verified_group].collection ~ '/roles/' ~ verified_roles[verified_group].role }}
     verified_defaults: >-
