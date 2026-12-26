@@ -20,6 +20,7 @@ RESCUE_TASKS = "tasks/record_isolated_failure.yml"
 ISOLATED_SERVICES = {
     "crawl4ai_docker",
     "dify_docker",
+    "docs_index_docker",
     "hatchet_docker",
     "langgraph_docker",
     "n8n_docker",
