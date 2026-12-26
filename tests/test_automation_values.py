@@ -125,6 +125,17 @@ def test_the_login_header_never_follows_a_redirect():
         assert set(request["headers"]) == set(request["unredirected_headers"])
 
 
+def test_a_module_on_the_runner_runs_without_sudo():
+    """The guests' `ansible_become` variable overrides a task's `become`, and the runner has no sudo."""
+    requests = [
+        task
+        for task in _tasks(_load(ROOT / "playbooks/tasks/automation_secrets.yml"))
+        if task.get("delegate_to") == "localhost" and "ansible.builtin.set_fact" not in task
+    ]
+    assert requests
+    assert all(task["vars"]["ansible_become"] is False for task in requests)
+
+
 def test_the_dify_agent_import_tag_stands_on_steps_only():
     """The role's tasks inherit the tags of the play and the block, so a tag there would run the whole role."""
     play = next(play for play in _load(SITE) if play.get("hosts") == "dify_group" and "dify_docker" in _tags(play))
