@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.2.0...v0.2.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **playbooks:** read the settings document without sudo on the runner ([#10](https://github.com/jpe-ansible/ansible-automation/issues/10)) ([9f51508](https://github.com/jpe-ansible/ansible-automation/commit/9f51508c392404262eabd53474173ad8baabe560))
+
 ## [0.2.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.1.1...v0.2.0) (2026-12-25)
 
 
