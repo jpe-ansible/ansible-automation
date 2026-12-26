@@ -1,0 +1,17 @@
+---
+vpn_exit_docker_proxy_user: outbound
+vpn_exit_docker_proxy_password: >-
+  {{ hostvars['localhost'].openbao_secrets_by_domain.apps.vpn_exit_proxy_password | default(undef(), true)
+     | mandatory('Proxy password missing: OpenBao fetch did not supply it') }}
+vpn_exit_docker_private_key: >-
+  {{ bao_vpn_exit_secrets.PROTON_WG_IFACE_PRIVATE_KEY | default(undef(), true)
+     | mandatory('Private key missing: OpenBao fetch did not supply it') }}
+vpn_exit_docker_address: >-
+  {{ bao_vpn_exit_secrets.PROTON_WG_IFACE_ADDRESS | default(undef(), true)
+     | mandatory('Interface address missing: OpenBao fetch did not supply it') }}
+vpn_exit_docker_peer_public_key: >-
+  {{ bao_vpn_exit_secrets.PROTON_WG_PEER_PUBLIC_KEY | default(undef(), true)
+     | mandatory('Peer key missing: OpenBao fetch did not supply it') }}
+vpn_exit_docker_peer_endpoint: >-
+  {{ bao_vpn_exit_secrets.PROTON_WG_PEER_ENDPOINT | default(undef(), true)
+     | mandatory('Peer endpoint missing: OpenBao fetch did not supply it') }}
