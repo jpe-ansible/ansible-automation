@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.4.0...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* **n8n:** send public calls through the VPN exit ([#19](https://github.com/jpe-ansible/ansible-automation/issues/19)) ([9bd0c90](https://github.com/jpe-ansible/ansible-automation/commit/9bd0c9040cad2adb25ca16538c3899903930d6dd))
+
 ## [0.4.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 
