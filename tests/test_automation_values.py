@@ -26,6 +26,7 @@ ISOLATED_SERVICES = {
     "hatchet_docker",
     "langgraph_docker",
     "n8n_docker",
+    "searxng_docker",
     "vpn_exit_docker",
 }
 # Ansible already knows these; the loader never has to add them.
