@@ -11,6 +11,7 @@ playbooks, a thin inventory and our values. The roles come from collections.
 | Dify, the LLMOps platform | `playbooks/site.yml`, tag `dify_docker` | `dify_group` |
 | LangGraph, the server and Agent Chat UI | `playbooks/site.yml`, tag `langgraph_docker` | `langgraph_group` |
 | Crawl4AI, the web crawling API | `playbooks/site.yml`, tag `crawl4ai_docker` | `crawl4ai_group` |
+| VPN exit; the play compares both public addresses through an IP echo service | `playbooks/site.yml`, tag `vpn_exit_docker` | `vpn_exit_group` |
 | Hatchet kill test A | the kill test playbook in `playbooks/`, not part of `site.yml` | the two guests that carry its tag |
 
 ## Installation
