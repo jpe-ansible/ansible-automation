@@ -7,7 +7,10 @@ installed.
 from pathlib import Path
 import re
 
+import pytest
 import yaml
+from ansible.errors import AnsibleError
+from test_hatchet_deployment import _render
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "playbooks/site.yml"
@@ -23,6 +26,8 @@ ISOLATED_SERVICES = {
     "hatchet_docker",
     "langgraph_docker",
     "n8n_docker",
+    "searxng_docker",
+    "vpn_exit_docker",
 }
 # Ansible already knows these; the loader never has to add them.
 IMPLICIT_GROUPS = {"all", "localhost", "ungrouped"}
@@ -123,6 +128,84 @@ def test_the_login_header_never_follows_a_redirect():
     for request in requests:
         assert request["follow_redirects"] == "none"
         assert set(request["headers"]) == set(request["unredirected_headers"])
+
+
+@pytest.mark.parametrize(
+    "hosts, tags, skip, selected",
+    [
+        (["vpn-exit-a"], ["all"], [], True),
+        (["n8n-a", "vpn-exit-a"], ["vpn_exit_docker"], [], True),
+        (["n8n-a"], ["all"], [], False),
+        (["vpn-exit-a"], ["n8n_docker"], [], False),
+        (["vpn-exit-a"], ["all"], ["vpn_exit_docker"], False),
+    ],
+)
+def test_vpn_login_is_read_only_for_a_selected_exit(hosts, tags, skip, selected):
+    play = next(play for play in _load(SITE) if play["name"] == SECRETS_PLAY)
+    scope = {
+        **play["vars"],
+        "ansible_play_hosts_all": hosts,
+        "groups": {"vpn_exit_group": ["vpn-exit-a"]},
+        "ansible_run_tags": tags,
+        "ansible_skip_tags": skip,
+    }
+    assert _render(play["vars"]["automation_vpn_exit_selected"], scope) is selected
+
+
+def test_vpn_exit_uses_one_required_login_in_its_own_domain():
+    values = _load(ROOT / "inventory/group_vars/all.yml")
+    assert values["automation_vpn_exit_domain"] == {
+        "name": "vpn-exit",
+        "credential_domain": "local-llm",
+        "paths": [{"zone": "ext-ai", "service": "proton-vpn", "instance": "web-search", "access": "rw"}],
+    }
+    bindings = _load(ROOT / "inventory/group_vars/vpn_exit_group.yml")
+    for option, field in {
+        "private_key": "PROTON_WG_IFACE_PRIVATE_KEY",
+        "address": "PROTON_WG_IFACE_ADDRESS",
+        "peer_public_key": "PROTON_WG_PEER_PUBLIC_KEY",
+        "peer_endpoint": "PROTON_WG_PEER_ENDPOINT",
+    }.items():
+        expression = bindings[f"vpn_exit_docker_{option}"]
+        assert f"bao_vpn_exit_secrets.{field}" in expression
+        with pytest.raises(AnsibleError, match="OpenBao fetch did not supply it"):
+            _render(expression, {"bao_vpn_exit_secrets": {field: ""}})
+
+
+def test_only_the_exit_gets_the_proxy_password_and_requires_it():
+    bindings = _load(ROOT / "inventory/group_vars/vpn_exit_group.yml")
+    apps = {"crawl4ai_api_token": "fixture", "vpn_exit_proxy_password": "sample"}
+    domains = {"apps": apps}
+    shared = next(t["ansible.builtin.set_fact"]["bao_apps_secrets"]
+                  for t in _load(ROOT / "playbooks/tasks/automation_secrets.yml")
+                  if "bao_apps_secrets" in t.get("ansible.builtin.set_fact", {}))
+    assert _render(shared, {"automation_secrets_read": domains}) == {"crawl4ai_api_token": "fixture"}
+    scope = {"hostvars": {"localhost": {"openbao_secrets_by_domain": domains}}}
+    password = bindings["vpn_exit_docker_proxy_password"]
+    assert _render(password, scope) == apps["vpn_exit_proxy_password"]
+    apps["vpn_exit_proxy_password"] = ""
+    with pytest.raises(AnsibleError, match="OpenBao fetch did not supply it"):
+        _render(password, scope)
+
+
+def test_vpn_exit_checks_the_proxy_before_the_direct_address_on_the_exit_only():
+    play = next(play for play in _load(SITE) if "vpn_exit_docker" in _tags(play))
+    assert play["hosts"] == "vpn_exit_group"
+    gather, deploy, check = play["tasks"][0]["block"]
+    assert gather["ansible.builtin.include_tasks"] == "tasks/gather.yml"
+    assert deploy["ansible.builtin.include_role"]["name"] == "jacobpevans.ai_apps.vpn_exit_docker"
+    assert check["no_log"] is True and check["when"] == "not ansible_check_mode"
+    proxy, direct, verify = check["block"]
+    assert "community.general.ipify_facts" in proxy and "community.general.ipify_facts" in direct
+    user = _load(ROOT / "inventory/group_vars/vpn_exit_group.yml")["vpn_exit_docker_proxy_user"]
+    scope = dict(vpn_exit_docker_proxy_user=user, vpn_exit_docker_proxy_password="fixture",
+                 vpn_exit_docker_proxy_port=8081)
+    assert {key: _render(value, scope) for key, value in proxy["environment"].items()} == {
+        "https_proxy": f"http://{user}:fixture@localhost:8081", "no_proxy": "", "NO_PROXY": ""
+    }
+    assert direct["environment"]["no_proxy"] == "*"
+    fact = "ansible_facts.ipify_public_ip"
+    assert f"{proxy['register']}.{fact} != {direct['register']}.{fact}" in verify["ansible.builtin.assert"]["that"]
 
 
 def test_a_module_on_the_runner_runs_without_sudo():
