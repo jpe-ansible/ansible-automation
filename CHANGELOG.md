@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.2.1...v0.3.0) (2026-12-27)
+
+
+### Features
+
+* **automation:** deploy a standalone VPN exit ([#15](https://github.com/jpe-ansible/ansible-automation/issues/15)) ([9847c93](https://github.com/jpe-ansible/ansible-automation/commit/9847c933cdde5d2cb9039911ddc1866eda1a4dcd))
+* **searxng:** add search-service play ([#13](https://github.com/jpe-ansible/ansible-automation/issues/13)) ([1b6b0e6](https://github.com/jpe-ansible/ansible-automation/commit/1b6b0e6c9e00f0e792552255a1c76df84baf214d))
+
 ## [0.2.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.2.0...v0.2.1) (2026-12-26)
 
 
