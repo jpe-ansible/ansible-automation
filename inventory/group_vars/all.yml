@@ -81,3 +81,10 @@ automation_secret_domains:
       - ai/dify
       # Task tool login of the Dify agents.
       - ai/mcp/vikunja
+
+# Each domain merges its fields flat. Keep this login in a domain of its own.
+automation_vpn_exit_domain:
+  name: vpn-exit
+  credential_domain: local-llm
+  paths:
+    - {zone: ext-ai, service: proton-vpn, instance: web-search, access: rw}
