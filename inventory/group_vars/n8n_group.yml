@@ -39,6 +39,17 @@ n8n_docker_db_host: >-
   {{ (postgres_primary_host if (postgres_primary_host | default('', true) | length > 0) else 'postgres')
      }}.{{ hostvars['localhost']['tofu_data']['domain'] }}
 
+# Feeds are public pages and leave through the VPN exit. Our own services and Slack are called directly,
+# so a stopped exit stops only the feeds.
+n8n_docker_proxy_url: >-
+  {{ 'http://' ~ hostvars[groups['vpn_exit_group'][0]].vpn_exit_docker_proxy_user ~ ':'
+     ~ (hostvars['localhost'].openbao_secrets_by_domain.apps.vpn_exit_proxy_password | default(undef(), true)
+        | mandatory('Proxy password missing: OpenBao fetch did not supply it')
+        | urlencode | replace('/', '%2F'))
+     ~ '@' ~ groups['vpn_exit_group'][0] ~ '.' ~ hostvars['localhost']['tofu_data']['domain'] ~ ':8888' }}
+n8n_docker_no_proxy: >-
+  localhost,127.0.0.1,.{{ hostvars['localhost']['tofu_data']['domain'] }},.{{ ingress_domain }},slack.com,.slack.com
+
 n8n_docker_credentials:
   - id: &bot_id officialFeedsBot
     name: &bot_name Feed notifications

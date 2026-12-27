@@ -188,6 +188,17 @@ def test_only_the_exit_gets_the_proxy_password_and_requires_it():
         _render(password, scope)
 
 
+def test_n8n_sends_only_public_calls_through_the_exit():
+    values = _load(ROOT / "inventory/group_vars/n8n_group.yml")
+    secrets = {"apps": {"vpn_exit_proxy_password": "a/b@c"}}
+    scope = {"groups": {"vpn_exit_group": ["exit"]}, "ingress_domain": "public.test", "hostvars": {
+        "exit": {"vpn_exit_docker_proxy_user": "user"},
+        "localhost": {"openbao_secrets_by_domain": secrets, "tofu_data": {"domain": "internal.test"}}}}
+    assert _render(values["n8n_docker_proxy_url"], scope) == "http://user:a%2Fb%40c@exit.internal.test:8888"
+    direct = _render(values["n8n_docker_no_proxy"], scope).split(",")
+    assert {".internal.test", ".public.test", "slack.com", ".slack.com"} <= set(direct)
+
+
 def test_vpn_exit_checks_the_proxy_before_the_direct_address_on_the_exit_only():
     play = next(play for play in _load(SITE) if "vpn_exit_docker" in _tags(play))
     assert play["hosts"] == "vpn_exit_group"
