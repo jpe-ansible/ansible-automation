@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@a306b68a821ae67c582576112ee38c854c3e4d43
+    uses: JacobPEvans/.github/.github/workflows/_ansible-ci.yml@v1
     with:
       full_suite: ${{ github.event_name == 'schedule' }}
       runner_label: ubuntu-latest
@@ -51,7 +51,7 @@ jobs:
         run: uv pip install --system -r requirements-ci.txt
 
       - name: Install the collections
-        uses: JacobPEvans/.github/.github/actions/ansible-collections@a306b68a821ae67c582576112ee38c854c3e4d43
+        uses: JacobPEvans/.github/.github/actions/ansible-collections@v1
         env:
           ANSIBLE_COLLECTIONS_PATH: .ansible/collections
 
