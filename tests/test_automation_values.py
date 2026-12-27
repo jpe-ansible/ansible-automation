@@ -142,6 +142,7 @@ def test_the_login_header_never_follows_a_redirect():
 def test_vpn_login_is_read_only_for_a_selected_exit(hosts, tags, skip, selected):
     play = next(play for play in _load(SITE) if play["name"] == SECRETS_PLAY)
     scope = {
+        **play["vars"],
         "ansible_play_hosts_all": hosts,
         "groups": {"vpn_exit_group": ["vpn-exit-a"]},
         "ansible_run_tags": tags,

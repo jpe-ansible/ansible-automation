@@ -12,10 +12,11 @@
   gather_facts: false
   tags: always
   vars:
+    automation_vpn_exit_tags: [all, tagged, vpn_exit_docker, ai-orchestration]
     automation_vpn_exit_selected: >-
       {{ ansible_play_hosts_all | intersect(groups['vpn_exit_group']) | length > 0
-         and ansible_run_tags | intersect(['all', 'tagged', 'vpn_exit_docker', 'ai-orchestration']) | length > 0
-         and ansible_skip_tags | intersect(['all', 'tagged', 'vpn_exit_docker', 'ai-orchestration']) | length == 0 }}
+         and ansible_run_tags | intersect(automation_vpn_exit_tags) | length > 0
+         and ansible_skip_tags | intersect(automation_vpn_exit_tags) | length == 0 }}
   tasks:
     - name: Read the settings document and our OpenBao domains
       ansible.builtin.import_tasks: tasks/automation_secrets.yml
