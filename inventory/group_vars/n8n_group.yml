@@ -97,7 +97,7 @@ n8n_docker_workflows:
             mode: name
             value: >-
               {{ bao_apps_secrets.n8n_feeds_channel | default(undef(), true)
-                 | mandatory('News channel missing: OpenBao apps/n8n has no n8n_feeds_channel') }}
+                 | mandatory('News channel missing: OpenBao fetch did not supply it (apps/n8n n8n_feeds_channel)') }}
           messageType: text
           text: |-
             {% raw %}={{ $prevNode.name }}
