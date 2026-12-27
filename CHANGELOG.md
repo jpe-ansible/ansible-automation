@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* post new feed items to Slack every five minutes ([#14](https://github.com/jpe-ansible/ansible-automation/issues/14)) ([83c7be9](https://github.com/jpe-ansible/ansible-automation/commit/83c7be998e78393388d0779225307d72c4640ff7))
+
 ## [0.3.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.2.1...v0.3.0) (2026-12-27)
 
 
