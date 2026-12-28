@@ -1,7 +1,7 @@
 # Ansible Automation
 
 This repository deploys the automation and AI services of the homelab from the
-published infrastructure inventory: six services in containers. It holds
+published infrastructure inventory: seven services in containers. It holds
 playbooks, a thin inventory and our values. The roles come from collections.
 
 | Service | Play | Hosts |
@@ -10,10 +10,12 @@ playbooks, a thin inventory and our values. The roles come from collections.
 | Hatchet, batch workflows | `playbooks/site.yml`, tag `hatchet_docker`; tag `hatchet_fanout_run` starts one run and runs only on request | `docker_ai_group` |
 | Dify, the LLMOps platform | `playbooks/site.yml`, tag `dify_docker` | `dify_group` |
 | LangGraph, the server and Agent Chat UI | `playbooks/site.yml`, tag `langgraph_docker` | `langgraph_group` |
+| Langflow | `playbooks/site.yml`, tag `langflow_docker` | `langflow_group` |
 | Crawl4AI, the web crawling API | `playbooks/site.yml`, tag `crawl4ai_docker` | `crawl4ai_group` |
 | Search service | `playbooks/site.yml`, tag `searxng_docker` | `searxng_group` |
 | VPN exit; the play compares both public addresses through an IP echo service | `playbooks/site.yml`, tag `vpn_exit_docker` | `vpn_exit_group` |
 | Hatchet kill test A | the kill test playbook in `playbooks/`, not part of `site.yml` | the two guests that carry its tag |
+| Sim evaluation | `playbooks/specialist-eval.yml`, tags `sim_docker`, `specialist-eval`; not part of `site.yml` | `sim_eval_group` |
 
 ## Installation
 

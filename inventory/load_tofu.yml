@@ -16,6 +16,32 @@
       vars:
         inventory_resolve_required_keys: [constants, containers, nodes, domain]
 
+    # The groups below receive production values, so an evaluation guest joins only its own group.
+    - name: Refuse an evaluation guest that also carries a production tag
+      ansible.builtin.assert:
+        that: >-
+          (item.value.tags | default([]) | select('search', '-eval$') | list | length == 0)
+          or (item.value.tags | intersect(production_tags) | length == 0)
+        fail_msg: >-
+          {{ item.key }} carries an evaluation tag and a production tag.
+          Remove one of them in the published inventory.
+        quiet: true
+      loop: "{{ tofu_data.containers | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      vars:
+        production_tags:
+          - docker-ai
+          - n8n
+          - dify
+          - langgraph
+          - crawl4ai
+          - searxng
+          - langflow
+          - vpn-exit
+          - squid
+          - traefik
+
     - name: Add the containers this repository works with
       ansible.builtin.include_role:
         name: dryvist.homelab.inventory_resolve
@@ -28,6 +54,8 @@
           langgraph_group: [langgraph]
           crawl4ai_group: [crawl4ai]
           searxng_group: [searxng]
+          langflow_group: [langflow]
+          sim_eval_group: [sim-eval]
           vpn_exit_group: [vpn-exit]
           # Web-facing services use the forward proxy; no play here changes it.
           squid_group: [squid]

@@ -1,0 +1,5 @@
+---
+sim_docker_public_url: "http://localhost:{{ sim_docker_web_port }}"
+sim_docker_socket_url: ""
+sim_docker_openbao_path: ai/eval/specialist-platform/sim
+sim_docker_llm_base_url: ""

@@ -75,6 +75,7 @@ automation_secret_domains:
       - apps/dify
       - apps/langgraph
       - apps/crawl4ai
+      - {path: apps/langflow, optional: true}
       - {path: apps/searxng, optional: true}
   # Keep the bot credential out of the app values shared with other guests.
   - name: n8n-slack

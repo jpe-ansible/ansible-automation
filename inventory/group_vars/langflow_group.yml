@@ -1,0 +1,12 @@
+---
+langflow_docker_web_port: >-
+  {{ hostvars['localhost'].tofu_data.constants.service_ports.langflow_web }}
+langflow_docker_postgres_port: >-
+  {{ hostvars['localhost'].tofu_data.constants.service_ports.postgres_default }}
+langflow_docker_redis_port: >-
+  {{ hostvars['localhost'].tofu_data.constants.service_ports.redis_default }}
+langflow_docker_llm_base_url: "{{ ai_orchestration_ollama_base_url }}"
+langflow_docker_openbao_path: ai/langflow
+langflow_docker_llm_api_key: >-
+  {{ bao_apps_secrets.langflow_llm_router_key
+     | mandatory('langflow_llm_router_key is not seeded: run the apps OpenBao provisioning first') }}
