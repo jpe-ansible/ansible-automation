@@ -293,9 +293,11 @@ def test_sim_evaluation_stays_standalone_and_reads_no_secret_domain():
     assert endpoint["vars"]["openbao_secrets_domains"] == []
     sim_play = next(play for play in plays if play.get("hosts") == "sim_eval_group")
     assert _tags(sim_play) == ["sim_docker", "specialist-eval"]
-    (block,) = sim_play["tasks"]
-    assert block["block"][1]["ansible.builtin.include_role"]["name"] == "jacobpevans.ai_apps.sim_docker"
-    assert block["rescue"][0]["vars"]["_isolated_play_name"] == "sim_docker"
+    gather, deploy = sim_play["tasks"]
+    assert gather["ansible.builtin.include_tasks"] == "tasks/gather.yml"
+    assert deploy["ansible.builtin.include_role"]["name"] == "jacobpevans.ai_apps.sim_docker"
+    # Only site.yml ends with the gate play, so a rescue here would turn a failed run green.
+    assert not any("rescue" in task for task in sim_play["tasks"])
 
 
 def test_the_evaluation_guard_knows_every_production_tag_of_the_loader():
