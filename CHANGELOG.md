@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.6.0...v0.6.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* declare the lifetime of the seed writer's token ([#27](https://github.com/jpe-ansible/ansible-automation/issues/27)) ([6911877](https://github.com/jpe-ansible/ansible-automation/commit/6911877d2729ba5bb96ffef045ad434d21ae00fe))
+
 ## [0.6.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.5.1...v0.6.0) (2026-12-28)
 
 
