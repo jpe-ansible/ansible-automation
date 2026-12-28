@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.5.0...v0.5.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **hatchet:** declare the parallel limit of the fan-out jobs ([#23](https://github.com/jpe-ansible/ansible-automation/issues/23)) ([096470c](https://github.com/jpe-ansible/ansible-automation/commit/096470c2ebfc29ed9026501f6217f19d20daf1a1))
+
 ## [0.5.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.4.0...v0.5.0) (2026-12-27)
 
 
