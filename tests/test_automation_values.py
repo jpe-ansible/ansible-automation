@@ -15,6 +15,7 @@ from test_hatchet_deployment import _render
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "playbooks/site.yml"
 KILLTEST = ROOT / "playbooks/hatchet-killtest.yml"
+SPECIALIST_EVAL = ROOT / "playbooks/specialist-eval.yml"
 LOADER = ROOT / "inventory/load_tofu.yml"
 SECRETS_PLAY = "Read the private values of our services"
 GATE_PLAY = "Fail the run if any isolated play recorded a failure"
@@ -25,6 +26,7 @@ ISOLATED_SERVICES = {
     "dify_docker",
     "hatchet_docker",
     "langgraph_docker",
+    "langflow_docker",
     "n8n_docker",
     "searxng_docker",
     "vpn_exit_docker",
@@ -106,7 +108,7 @@ def test_the_loader_adds_a_group_for_every_group_a_play_names():
     groups = set(added["vars"]["inventory_resolve_container_groups"])
 
     named = set()
-    for path in (SITE, KILLTEST):
+    for path in (SITE, KILLTEST, SPECIALIST_EVAL):
         for play in _load(path):
             named |= _hosts(play)
         # A play also reaches a group without naming it in hosts, as the kill test
@@ -252,3 +254,57 @@ def test_the_guest_values_reach_every_group_of_the_loader():
     assert set(hosts["all"]["children"]["service_guests"]["children"]) == set(
         added["vars"]["inventory_resolve_container_groups"]
     )
+
+
+def test_new_site_plays_use_the_collection_roles_and_existing_tags():
+    expected = {
+        "langflow_group": ("langflow_docker", "jacobpevans.ai_apps.langflow_docker"),
+    }
+    plays = _load(SITE)
+    for group, (tag, role_name) in expected.items():
+        play = next(play for play in plays if play.get("hosts") == group)
+        assert _tags(play) == [tag, "ai-orchestration"]
+        (block,) = play["tasks"]
+        gather, deploy = block["block"]
+        assert gather["ansible.builtin.include_tasks"] == "tasks/gather.yml"
+        assert deploy["ansible.builtin.include_role"]["name"] == role_name
+        assert block["rescue"][0]["ansible.builtin.include_tasks"] == RESCUE_TASKS
+
+
+def test_langflow_router_key_is_bound_to_the_apps_domain():
+    values = _load(ROOT / "inventory/group_vars/all.yml")
+    apps = next(domain for domain in values["automation_secret_domains"] if domain["name"] == "apps")
+    assert {"path": "apps/langflow", "optional": True} in apps["paths"]
+    group_values = _load(ROOT / "inventory/group_vars/langflow_group.yml")
+    assert "bao_apps_secrets.langflow_llm_router_key" in group_values["langflow_docker_llm_api_key"]
+
+
+def test_sim_evaluation_stays_standalone_and_reads_no_secret_domain():
+    site = _load(SITE)
+    assert all(
+        play.get("ansible.builtin.import_playbook") != "specialist-eval.yml"
+        for play in site
+    )
+    plays = _load(SPECIALIST_EVAL)
+    assert plays[0]["ansible.builtin.import_playbook"] == "../inventory/load_tofu.yml"
+    endpoint_play = plays[1]
+    endpoint = endpoint_play["tasks"][0]
+    assert endpoint["ansible.builtin.include_role"]["name"] == "dryvist.homelab.openbao_secrets"
+    assert endpoint["vars"]["openbao_secrets_domains"] == []
+    sim_play = next(play for play in plays if play.get("hosts") == "sim_eval_group")
+    assert _tags(sim_play) == ["sim_docker", "specialist-eval"]
+    gather, deploy = sim_play["tasks"]
+    assert gather["ansible.builtin.include_tasks"] == "tasks/gather.yml"
+    assert deploy["ansible.builtin.include_role"]["name"] == "jacobpevans.ai_apps.sim_docker"
+    # Only site.yml ends with the gate play, so a rescue here would turn a failed run green.
+    assert not any("rescue" in task for task in sim_play["tasks"])
+
+
+def test_the_evaluation_guard_knows_every_production_tag_of_the_loader():
+    (play,) = _load(LOADER)
+    tasks = {task["name"]: task for task in play["tasks"]}
+    guard = tasks["Refuse an evaluation guest that also carries a production tag"]
+    added = tasks["Add the containers this repository works with"]
+    assert play["tasks"].index(guard) < play["tasks"].index(added)
+    mapped = {tag for tags in added["vars"]["inventory_resolve_container_groups"].values() for tag in tags}
+    assert set(guard["vars"]["production_tags"]) == {tag for tag in mapped if not tag.endswith("-eval")}

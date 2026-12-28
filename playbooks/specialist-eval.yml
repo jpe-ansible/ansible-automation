@@ -1,0 +1,31 @@
+---
+- name: Load infrastructure inventory
+  ansible.builtin.import_playbook: ../inventory/load_tofu.yml
+
+- name: Resolve OpenBao for isolated evaluation secrets
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  tags: always
+  tasks:
+    - name: Resolve the endpoint without reading a secret domain
+      ansible.builtin.include_role:
+        name: dryvist.homelab.openbao_secrets
+      vars:
+        openbao_secrets_domains: []
+        openbao_secrets_fail_when_unavailable: true
+
+- name: Configure Sim agent-workflow builder (isolated evaluation)
+  hosts: sim_eval_group
+  become: true
+  gather_facts: false
+  tags:
+    - sim_docker
+    - specialist-eval
+  tasks:
+    - name: Gather facts
+      ansible.builtin.include_tasks: tasks/gather.yml
+    - name: Include sim_docker role
+      ansible.builtin.include_role:
+        name: jacobpevans.ai_apps.sim_docker

@@ -5,6 +5,7 @@
     "service_ports": {
       "postgres_default": 5432,
       "redis_default": 6379,
+      "langflow_web": 7860,
       "n8n_web": 5678,
       "hatchet_grpc": 50051,
       "hatchet_web": 1420,
@@ -25,6 +26,8 @@
     "dify-a": { "vmid": 203, "node": "node-a", "ip": "192.0.2.43", "tags": ["dify"] },
     "langgraph-a": { "vmid": 204, "node": "node-a", "ip": "192.0.2.44", "tags": ["langgraph"] },
     "crawl-a": { "vmid": 205, "node": "node-a", "ip": "192.0.2.45", "tags": ["crawl4ai"] },
+    "langflow-a": { "vmid": 211, "node": "node-a", "ip": "192.0.2.51", "tags": ["langflow"] },
+    "sim-eval-a": { "vmid": 214, "node": "node-a", "ip": "192.0.2.54", "tags": ["sim-eval"] },
     "squid-a": { "vmid": 206, "node": "node-a", "ip": "192.0.2.46", "tags": ["squid"] },
     "traefik-a": { "vmid": 208, "node": "node-a", "ip": "192.0.2.48", "tags": ["traefik"] },
     "search-a": { "vmid": 210, "node": "node-a", "ip": "192.0.2.50", "tags": ["searxng"] },
