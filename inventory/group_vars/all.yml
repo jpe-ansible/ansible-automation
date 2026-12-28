@@ -45,9 +45,11 @@ bao_apps_secrets: {}
 # owned by dryvist.homelab.openbao_secrets.
 openbao_secrets_kv_mount: "{{ lookup('env', 'SECRET_STORE_KV_MOUNT') | default('secret', true) }}"
 
-# The runner's BAO_TOKEN is never a writer token. The role dify_docker stores the
-# keys it generates with this one.
+# The runner's BAO_TOKEN is never a writer token. The roles store the keys they
+# generate with this one.
 openbao_secrets_converge_writer_token: "{{ lookup('env', 'OPENBAO_SEED_WRITER_TOKEN') | default('', true) }}"
+# That token is one batch login per run, living to the ceiling of its AppRole, 4 h.
+openbao_secrets_seed_writer_max_ttl: 14400
 
 # Model router: Dify and LangGraph send every model request there.
 ai_orchestration_ollama_base_url: "https://llm.{{ ai_subdomain }}/v1"
