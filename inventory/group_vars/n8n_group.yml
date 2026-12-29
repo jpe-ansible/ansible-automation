@@ -6,6 +6,8 @@
 n8n_version: 3.7.6
 # Docker Hub, so the pull goes through our cache.
 n8n_container_image_registry_prefix: docker.io/
+# The Docker module reports a pull as a change in every check run; the command does not.
+devture_systemd_docker_base_container_image_pull_method: command
 
 n8n_base_path: /opt/n8n
 n8n_hostname: "n8n.{{ ingress_domain }}"
