@@ -16,6 +16,7 @@ playbooks, a thin inventory and our values. The roles come from collections.
 | VPN exit; the play compares both public addresses through an IP echo service | `playbooks/site.yml`, tag `vpn_exit_docker` | `vpn_exit_group` |
 | Hatchet kill test A | the kill test playbook in `playbooks/`, not part of `site.yml` | the two guests that carry its tag |
 | Sim evaluation | `playbooks/specialist-eval.yml`, tags `sim_docker`, `specialist-eval`; not part of `site.yml` | `sim_eval_group` |
+| Package upgrade of the guests, one after another; it stops at the first that fails | `playbooks/upgrade.yml`, not part of `site.yml` | the service groups |
 
 ## Installation
 
