@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.7.0...v0.7.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **dify:** give the Dify play the model registry it reads ([#38](https://github.com/jpe-ansible/ansible-automation/issues/38)) ([5371f96](https://github.com/jpe-ansible/ansible-automation/commit/5371f96452d22231a24b10d1d7fd675eb08c31f1))
+
 ## [0.7.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.6.1...v0.7.0) (2026-12-29)
 
 
