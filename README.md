@@ -20,10 +20,11 @@ playbooks, a thin inventory and our values. The roles come from collections.
 
 ## Installation
 
-Install the collections in the Nix development shell:
+Install the collections and roles in the Nix development shell:
 
 ```sh
 nix develop --command ansible-galaxy collection install -r requirements.yml -p .ansible/collections
+nix develop --command ansible-galaxy role install -r requirements.yml
 ```
 
 ## Usage
