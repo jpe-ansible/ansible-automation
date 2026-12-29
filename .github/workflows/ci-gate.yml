@@ -55,6 +55,9 @@ jobs:
         env:
           ANSIBLE_COLLECTIONS_PATH: .ansible/collections
 
+      - name: Install the roles
+        run: ansible-galaxy role install -r requirements.yml
+
       - name: Verify the inventory the plays read
         env:
           PROXMOX_SUBDOMAIN: example.test

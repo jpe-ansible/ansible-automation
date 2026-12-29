@@ -1,0 +1,57 @@
+---
+# The n8n role installs the service and leaves its start to the playbook.
+- name: Start n8n, again after a change
+  ansible.builtin.systemd_service:
+    name: "{{ n8n_identifier }}.service"
+    state: "{{ 'restarted' if n8n_restart_necessary | bool else 'started' }}"
+    enabled: true
+    daemon_reload: true
+
+- name: Wait until n8n answers and its database is migrated
+  ansible.builtin.uri: &n8n_ready
+    url: "http://127.0.0.1:{{ n8n_container_http_host_bind_port }}/healthz/readiness"
+  register: n8n_ready
+  until: n8n_ready is succeeded
+  retries: 30
+  delay: 10
+
+# One marker per kind holds the hash of the last full import. The input goes to a memory file system only.
+- name: Import the declared credentials and workflows after a change
+  ansible.builtin.command:
+    argv:
+      - docker
+      - exec
+      - --interactive
+      - "{{ n8n_identifier }}"
+      - sh
+      - -euc
+      - |
+        umask 077
+        trap 'rm -f /tmp/import.json' EXIT
+        rm -f ~/.imported-{{ item.kind }}-*
+        cat > /tmp/import.json
+        n8n import:{{ item.kind }} --input=/tmp/import.json > /tmp/import.log
+        grep -q 'Successfully imported {{ item.objects | length }} ' /tmp/import.log
+        for id in {{ item.publish | join(' ') }}; do n8n publish:workflow --id="$id"; done
+        touch ~/.imported-{{ item.kind }}-{{ n8n_import_hash }}
+    stdin: "{{ n8n_import_payload }}"
+    creates: "{{ n8n_data_path }}/.imported-{{ item.kind }}-{{ n8n_import_hash }}"
+  vars:
+    n8n_import_payload: "{{ item.objects | to_json(sort_keys=true) }}"
+    n8n_import_hash: "{{ n8n_import_payload | hash('sha256') }}"
+  loop:
+    - {kind: credentials, objects: "{{ n8n_credentials }}", publish: []}
+    - {kind: workflow, objects: "{{ n8n_workflows }}", publish: "{{ n8n_workflows | map(attribute='id') | list }}"}
+  notify: Restart n8n
+  no_log: true
+
+# A running n8n does not take over a workflow that the command line publishes.
+- name: Restart n8n now if an import ran
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait until n8n answers after the import
+  ansible.builtin.uri: *n8n_ready
+  register: n8n_ready_again
+  until: n8n_ready_again is succeeded
+  retries: 30
+  delay: 10

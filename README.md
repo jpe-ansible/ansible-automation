@@ -2,7 +2,7 @@
 
 This repository deploys the automation and AI services of the homelab from the
 published infrastructure inventory: seven services in containers. It holds
-playbooks, a thin inventory and our values. The roles come from collections.
+playbooks, a thin inventory and our values. The roles come from collections and maintained roles.
 
 | Service | Play | Hosts |
 | --- | --- | --- |
@@ -20,10 +20,11 @@ playbooks, a thin inventory and our values. The roles come from collections.
 
 ## Installation
 
-Install the collections in the Nix development shell:
+Install the collections and roles in the Nix development shell:
 
 ```sh
 nix develop --command ansible-galaxy collection install -r requirements.yml -p .ansible/collections
+nix develop --command ansible-galaxy role install -r requirements.yml
 ```
 
 ## Usage
@@ -50,9 +51,8 @@ altogether.
 
 The check rows are the test files and the playbook that `pytest` and
 `ansible-playbook` run; the lint rows are the hooks in
-`.pre-commit-config.yaml`. `tests/test_n8n_docker_router_key.py` and
-`tests/verify_inventory.yml` need the collections of `requirements.yml`; every
-other check reads this repository alone. The variable rows are every name `inventory/` and `playbooks/` read, found with
+`.pre-commit-config.yaml`. `tests/verify_inventory.yml` needs the collections
+and roles of `requirements.yml`; every other check reads this repository alone. The variable rows are every name `inventory/` and `playbooks/` read, found with
 `git grep -n "lookup('env'\|lookup('ansible.builtin.env')" inventory playbooks`.
 
 | Entry | Where | What it covers |
@@ -60,8 +60,7 @@ other check reads this repository alone. The variable rows are every name `inven
 | `tests/test_automation_values.py` | check, `pytest` | secrets first, failure isolation, groups, no login on a redirect, `dify_agent_import` on single steps |
 | `tests/test_hatchet_deployment.py` | check, `pytest` | container groups, the database host, the cookie secrets, the opt-in fan-out run |
 | `tests/test_hatchet_kill*.py` | check, `pytest` | the kill test: target, restore, tokens, timing, guards, and which files name its secret domain |
-| `tests/test_n8n_docker_router_key.py` | check, `pytest`, needs `jacobpevans.apps` | n8n authenticates with its own scoped router key |
-| `tests/verify_inventory.yml` | check, `ansible-playbook`, needs the collections | the loader resolves an inventory; every default and value renders |
+| `tests/verify_inventory.yml` | check, `ansible-playbook`, needs collections and roles | inventory; every default and value renders; the n8n role |
 | `yamllint` | lint, pre-commit | YAML syntax and style to 120 columns |
 | `ansible-lint` | lint, pre-commit | playbooks and inventory |
 | `markdownlint-cli2` | lint, pre-commit | Markdown prose to 160 columns |
@@ -85,7 +84,6 @@ other check reads this repository alone. The variable rows are every name `inven
 | `DIFY_VIKUNJA_TRIAGE_DENIED_PROJECTS` | `inventory/group_vars/dify_group.yml` | triage denials, as JSON |
 | `DIFY_VIKUNJA_TRIAGE_RANK_ONLY_PROJECTS` | `inventory/group_vars/dify_group.yml` | projects triage ranks but never writes |
 | `DIFY_VIKUNJA_TRIAGE_READONLY_PROJECTS` | `inventory/group_vars/dify_group.yml` | projects triage reads only |
-| `N8N_ENCRYPTION_KEY` | `inventory/group_vars/n8n_group.yml` | fallback when the secret store has no n8n encryption key |
 | `OPENBAO_SEED_WRITER_TOKEN` | `inventory/group_vars/all.yml` | writer token that stores the keys the Dify role generates |
 | `POSTGRES_APPS_PRIMARY_HOST` | `inventory/group_vars/all.yml` | apps-tier primary, default `postgres-apps` |
 | `POSTGRES_PRIMARY_HOST` | `inventory/group_vars/all.yml` | empty for single-primary, a guest name for streaming replication |
