@@ -3,7 +3,7 @@
 # `| default(undef(), true) | mandatory(...)`, so an absent or empty value
 # aborts the play instead of being rendered over a live credential.
 #
-# Both fields are app-namespaced (n8n_*) so the flat merge into bao_apps_secrets
+# These fields are app-namespaced (n8n_*) so the flat merge into bao_apps_secrets
 # never collides with a sibling app's bare field name.
 #
 # The encryption key is the ONE exception to the no-fallback rule: empty is a
@@ -18,6 +18,13 @@ n8n_docker_db_password: >-
   {{ bao_apps_secrets.n8n_db_password
      | default(undef(), true)
      | mandatory('N8N_DB_PASSWORD missing: OpenBao fetch did not supply it') }}
+
+# Login of the owner that the first setup creates. The role uses it only while n8n has
+# no owner, so a new value does not change an existing login.
+n8n_docker_owner_password: >-
+  {{ bao_apps_secrets.n8n_owner_password
+     | default(undef(), true)
+     | mandatory('N8N_OWNER_PASSWORD missing: OpenBao fetch did not supply it') }}
 
 # The credential-encryption key. PROMOTED into the secret store, never
 # generated: it is the only thing that can decrypt the credentials already
