@@ -9,7 +9,7 @@ ENV/
 *.retry
 .ansible/
 .ansible_cache/
-/roles/requirements/
+/roles/
 fact_cache/
 .pytest_cache/
 
