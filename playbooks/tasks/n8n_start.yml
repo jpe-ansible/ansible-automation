@@ -16,6 +16,7 @@
   delay: 10
 
 # One marker per kind holds the hash of the last full import. The input goes to a memory file system only.
+# The markers lie in the data folder: after a reset of the database, move that folder aside, or nothing is imported.
 - name: Import the declared credentials and workflows after a change
   ansible.builtin.command:
     argv:

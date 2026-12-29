@@ -1,7 +1,8 @@
 ---
 # Values of the maintained n8n role. OpenBao is the only source of a secret: an absent or empty field stops the play.
 
-# renovate: datasource=docker depName=n8nio/n8n versioning=semver
+# GitHub marks a pre-release, Docker Hub does not.
+# renovate: datasource=github-releases depName=n8n-io/n8n versioning=semver
 n8n_version: 3.7.6
 # Docker Hub, so the pull goes through our cache.
 n8n_container_image_registry_prefix: docker.io/
