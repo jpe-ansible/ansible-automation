@@ -157,7 +157,7 @@ n8n_docker_workflows:
             mode: name
             value: '{% raw %}={{ $prevNode.name }}{% endraw %}'
           messageType: text
-          text: "Question round: open the thread, one click answers."
+          text: "Question round: if a question is open, it is in the thread, and one click answers it."
           otherOptions: {includeLinkToWorkflow: false}
     connections:
       vikunja: &start_round
