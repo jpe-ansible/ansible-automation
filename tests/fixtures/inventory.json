@@ -32,6 +32,7 @@
     "traefik-a": { "vmid": 208, "node": "node-a", "ip": "192.0.2.48", "tags": ["traefik"] },
     "search-a": { "vmid": 210, "node": "node-a", "ip": "192.0.2.50", "tags": ["searxng"] },
     "vpn-exit-a": { "vmid": 209, "node": "node-a", "ip": "192.0.2.49", "tags": ["vpn-exit"] },
+    "llm-gpu-a": { "vmid": 212, "node": "node-a", "ip": "192.0.2.52", "tags": ["llm-gpu"] },
     "unrelated": { "vmid": 207, "node": "node-a", "ip": "192.0.2.47", "tags": ["unrelated"] }
   }
 }

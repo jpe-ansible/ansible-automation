@@ -1,0 +1,30 @@
+---
+# The model registry belongs to ansible-llm. Read-only; the checkout is on the controller.
+- name: Check out the model registry
+  ansible.builtin.git:
+    repo: https://github.com/jpe-ansible/ansible-llm.git
+    dest: "{{ llm_router_registry_dir | dirname }}"
+    version: main
+    depth: 1
+  delegate_to: localhost
+  become: false
+  run_once: true
+  check_mode: false
+  changed_when: false
+  vars:
+    ansible_become: false
+
+# The registry offers a GPU model only when a GPU guest serves its profile, and
+# ansible-llm declares which one that is.
+- name: Read the model each GPU guest serves
+  ansible.builtin.set_fact:
+    llm_active_profile: "{{ gpu_guest.llm_active_profile }}"
+    llm_router_gpu_member: "{{ gpu_guest.llm_router_gpu_member | default(true) }}"
+  delegate_to: "{{ item }}"
+  delegate_facts: true
+  run_once: true
+  loop: "{{ groups['llm_gpu_group'] | default([]) }}"
+  vars:
+    gpu_guest: >-
+      {{ lookup('ansible.builtin.file', (llm_router_registry_dir | dirname) ~ '/inventory/host_vars/' ~ item ~ '.yml')
+         | from_yaml }}
