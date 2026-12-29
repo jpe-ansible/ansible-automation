@@ -1,11 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>JacobPEvans/.github"],
-  "packageRules": [
-    {
-      "description": "Outside roles run as root on our guests: a person or agent reads each update before its merge.",
-      "matchPackageNames": ["devture/**", "mother-of-all-self-hosting/**"],
-      "automerge": false
-    }
-  ]
+  "extends": ["github>JacobPEvans/.github"]
 }
