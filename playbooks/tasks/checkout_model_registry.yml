@@ -1,13 +1,12 @@
 ---
-# The model registry belongs to ansible-llm. Read-only; the checkout is on the controller.
+# The model registry belongs to ansible-llm. The release tag is the one the router is deployed from.
 - name: Check out the model registry
   ansible.builtin.git:
     repo: https://github.com/jpe-ansible/ansible-llm.git
     dest: "{{ llm_router_registry_dir | dirname }}"
-    version: main
-    depth: 1
+    version: v0
+    force: true # The tag moves with each release.
   delegate_to: localhost
-  become: false
   run_once: true
   check_mode: false
   changed_when: false

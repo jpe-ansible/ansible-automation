@@ -5,8 +5,7 @@
 llm_router_registry_dir: "{{ playbook_dir | dirname }}/.ansible/ansible-llm/llm-models.d"
 llm_gpu_serving_registry_dir: "{{ llm_router_registry_dir }}"
 llm_router_gpu_profiles_enabled: "{{ groups['llm_gpu_group'] | default([]) | length > 0 }}"
-llm_router_4080_profiles_enabled: false
-# The registry checks the router's keys, which name this model role.
+# Read by jacobpevans.llm_router: the registry checks the router's keys, which name this model role.
 hermes_brain_model: medium
 
 # Production console: import the agent DSLs so the operator can view and tune them.
