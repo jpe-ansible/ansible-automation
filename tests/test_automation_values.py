@@ -190,6 +190,14 @@ def test_only_the_exit_gets_the_proxy_password_and_requires_it():
         _render(password, scope)
 
 
+def test_n8n_owner_password_comes_from_openbao_alone(monkeypatch):
+    monkeypatch.setenv("N8N_OWNER_PASSWORD", "from-the-environment")
+    password = _load(ROOT / "inventory/group_vars/n8n_group.yml")["n8n_docker_owner_password"]
+    assert _render(password, {"bao_apps_secrets": {"n8n_owner_password": "sample"}}) == "sample"
+    with pytest.raises(AnsibleError, match="OpenBao fetch did not supply it"):
+        _render(password, {"bao_apps_secrets": {"n8n_owner_password": ""}})
+
+
 def test_n8n_sends_only_public_calls_through_the_exit():
     values = _load(ROOT / "inventory/group_vars/n8n_group.yml")
     secrets = {"apps": {"vpn_exit_proxy_password": "a/b@c"}}
