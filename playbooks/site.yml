@@ -120,6 +120,12 @@
             apply:
               tags: [dify_agent_import]
           tags: [dify_agent_import]
+        - name: Get the model registry
+          ansible.builtin.include_tasks:
+            file: tasks/checkout_model_registry.yml
+            apply:
+              tags: [dify_agent_import]
+          tags: [dify_agent_import]
         - name: Include dify_docker role
           ansible.builtin.include_role:
             name: jacobpevans.ai_apps.dify_docker

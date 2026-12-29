@@ -26,6 +26,7 @@
           - groups.vpn_exit_group == ['vpn-exit-a']
           - groups.squid_group == ['squid-a']
           - groups.traefik_group == ['traefik-a']
+          - groups.llm_gpu_group == ['llm-gpu-a']
           - hostvars['squid-a'].container_ip == '192.0.2.46'
           - hostvars['traefik-a'].container_ip == '192.0.2.48'
           - "'unrelated' not in groups['all']"

@@ -41,6 +41,7 @@
           - vpn-exit
           - squid
           - traefik
+          - llm-gpu
 
     - name: Add the containers this repository works with
       ansible.builtin.include_role:
@@ -62,3 +63,5 @@
           # The kill test probes a guest's /ready port from an ingress host; no play
           # here changes it.
           traefik_group: [traefik]
+          # The model registry reads which GPU model runs; no play here changes a GPU guest.
+          llm_gpu_group: [llm-gpu]
