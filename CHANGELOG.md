@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.6.1...v0.7.0) (2026-12-29)
+
+
+### Features
+
+* **n8n:** read the owner password from OpenBao ([#31](https://github.com/jpe-ansible/ansible-automation/issues/31)) ([8b44a91](https://github.com/jpe-ansible/ansible-automation/commit/8b44a91024de9ba5363e9612f3d8f229e8270f01))
+* **n8n:** start the question rounds with an hourly post ([#29](https://github.com/jpe-ansible/ansible-automation/issues/29)) ([bf92358](https://github.com/jpe-ansible/ansible-automation/commit/bf9235832da010caa26fcd6a1c55811c1bb1811d))
+* upgrade the packages of our guests with their own playbook ([#33](https://github.com/jpe-ansible/ansible-automation/issues/33)) ([31d5356](https://github.com/jpe-ansible/ansible-automation/commit/31d5356b445425869370c3f9c0956a8a2bd86b57))
+
 ## [0.6.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.6.0...v0.6.1) (2026-12-28)
 
 
