@@ -308,3 +308,11 @@ def test_the_evaluation_guard_knows_every_production_tag_of_the_loader():
     assert play["tasks"].index(guard) < play["tasks"].index(added)
     mapped = {tag for tags in added["vars"]["inventory_resolve_container_groups"].values() for tag in tags}
     assert set(guard["vars"]["production_tags"]) == {tag for tag in mapped if not tag.endswith("-eval")}
+
+
+def test_question_rounds_post_into_the_channel_each_trigger_names():
+    rounds = _load(ROOT / "inventory/group_vars/n8n_group.yml")["n8n_docker_workflows"][1]
+    post = rounds["nodes"][-1]
+    assert _render(post["parameters"]["channelId"]["value"], {}) == "={{ $prevNode.name }}"
+    assert "Question round" in post["parameters"]["text"]
+    assert set(rounds["connections"]) == {"vikunja", "zammad"} == {node["name"] for node in rounds["nodes"][:-1]}

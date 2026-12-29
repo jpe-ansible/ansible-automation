@@ -120,3 +120,46 @@ n8n_docker_workflows:
         main: [[{node: Post item, type: main, index: 0}]]
       OpenAI News: *post_item
       Claude Status: *post_item
+
+  # Answer buttons exist only in a live Slack turn, so a post starts each agent's question round.
+  # Each trigger carries the name of its channel.
+  - id: questionRounds
+    name: Question rounds
+    active: false
+    settings: {executionOrder: v1, timezone: America/New_York}
+    nodes:
+      - id: vikunja
+        name: vikunja
+        type: &schedule n8n-nodes-base.scheduleTrigger
+        typeVersion: 1.2
+        position: [0, 0]
+        parameters: {rule: {interval: [{field: cronExpression, expression: 45 8-20 * * *}]}}
+      - id: zammad
+        name: zammad
+        type: *schedule
+        typeVersion: 1.2
+        position: [0, 200]
+        parameters: {rule: {interval: [{field: cronExpression, expression: 5 8-20 * * *}]}}
+      - id: post
+        name: Start round
+        type: n8n-nodes-base.slack
+        typeVersion: 2.3
+        position: [320, 100]
+        credentials:
+          slackApi: {id: *bot_id, name: *bot_name}
+        parameters:
+          authentication: accessToken
+          resource: message
+          operation: post
+          select: channel
+          channelId:
+            __rl: true
+            mode: name
+            value: '{% raw %}={{ $prevNode.name }}{% endraw %}'
+          messageType: text
+          text: "Question round: if a question is open, it is in the thread, and one click answers it."
+          otherOptions: {includeLinkToWorkflow: false}
+    connections:
+      vikunja: &start_round
+        main: [[{node: Start round, type: main, index: 0}]]
+      zammad: *start_round
