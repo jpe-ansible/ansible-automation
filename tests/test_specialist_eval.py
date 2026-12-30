@@ -75,10 +75,10 @@ def test_sim_eval_tag_maps_only_to_sim_eval_group():
     assert {group for group, tags in groups.items() if "sim-eval" in tags} == {"sim_eval_group"}
 
 
-def test_only_baseline_and_specialist_eval_name_sim_eval_group():
+def test_no_other_playbook_names_sim_eval_group():
     naming = {path.name for path in PLAYBOOKS.rglob("*.yml") if "sim_eval_group" in path.read_text(encoding="utf-8")}
 
-    assert naming == {"site.yml", "specialist-eval.yml"}
+    assert naming == {"specialist-eval.yml"}
 
 
 def test_specialist_eval_targets_only_localhost_and_sim_eval_group():

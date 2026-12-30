@@ -57,6 +57,8 @@
           searxng_group: [searxng]
           langflow_group: [langflow]
           sim_eval_group: [sim-eval]
+          # All evaluation copies, for the baseline alone.
+          specialist_eval_group: [specialist-eval]
           vpn_exit_group: [vpn-exit]
           # Web-facing services use the forward proxy; no play here changes it.
           squid_group: [squid]

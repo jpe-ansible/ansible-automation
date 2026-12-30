@@ -20,7 +20,7 @@
           - >-
             site_plays[1].vars.baseline_hosts.split(':') | sort
             == ['crawl4ai_group', 'dify_group', 'docker_ai_group', 'langflow_group', 'langgraph_group', 'n8n_group',
-                'searxng_group', 'sim_eval_group', 'vpn_exit_group']
+                'searxng_group', 'specialist_eval_group', 'vpn_exit_group']
       vars:
         site_plays: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../playbooks/site.yml') | from_yaml }}"
 
