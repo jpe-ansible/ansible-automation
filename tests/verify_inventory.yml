@@ -211,4 +211,4 @@
           - n8n_env is search('(?m)^HTTPS_PROXY=http://\S+:sample@\S+\.example\.test:8888$')
           - n8n_env == lookup('ansible.builtin.template', n8n_role ~ '/templates/env.j2')
           - n8n_unit is search('-p 5678:5678 ')
-          - n8n_unit is search(' docker\.io/n8nio/n8n:' ~ (n8n_version | regex_escape) ~ ' ')
+          - n8n_unit is search(' docker\.io/n8nio/n8n:' ~ (n8n_version | regex_escape) ~ '@sha256:[0-9a-f]{64} ')

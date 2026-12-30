@@ -4,6 +4,8 @@
 # GitHub marks a pre-release, Docker Hub does not.
 # renovate: datasource=github-releases depName=n8n-io/n8n versioning=semver
 n8n_version: 3.7.6
+# Docker pulls by the digest and ignores the tag, so a new version needs its new digest here.
+n8n_container_image_tag: "{{ n8n_version }}@sha256:159f0a34add1ebc16dfc788997f2c2d7efafc505527ce735564245520df7d7b4"
 # Docker Hub, so the pull goes through our cache.
 n8n_container_image_registry_prefix: docker.io/
 # The Docker module reports a pull as a change in every check run; the command does not.
