@@ -192,7 +192,7 @@ def test_only_the_exit_gets_the_proxy_password_and_requires_it():
 
 def test_n8n_owner_password_comes_from_openbao_alone(monkeypatch):
     monkeypatch.setenv("N8N_OWNER_PASSWORD", "from-the-environment")
-    password = _load(ROOT / "inventory/group_vars/n8n_group.yml")["n8n_docker_owner_password"]
+    password = _load(ROOT / "inventory/group_vars/n8n_group.yml")["n8n_owner_password"]
     assert _render(password, {"bao_apps_secrets": {"n8n_owner_password": "sample"}}) == "sample"
     with pytest.raises(AnsibleError, match="OpenBao fetch did not supply it"):
         _render(password, {"bao_apps_secrets": {"n8n_owner_password": ""}})
@@ -204,8 +204,8 @@ def test_n8n_sends_only_public_calls_through_the_exit():
     scope = {"groups": {"vpn_exit_group": ["exit"]}, "ingress_domain": "public.test", "hostvars": {
         "exit": {"vpn_exit_docker_proxy_user": "user"},
         "localhost": {"openbao_secrets_by_domain": secrets, "tofu_data": {"domain": "internal.test"}}}}
-    assert _render(values["n8n_docker_proxy_url"], scope) == "http://user:a%2Fb%40c@exit.internal.test:8888"
-    direct = _render(values["n8n_docker_no_proxy"], scope).split(",")
+    assert _render(values["n8n_proxy_url"], scope) == "http://user:a%2Fb%40c@exit.internal.test:8888"
+    direct = _render(values["n8n_no_proxy"], scope).split(",")
     assert {".internal.test", ".public.test", "slack.com", ".slack.com"} <= set(direct)
 
 
@@ -319,7 +319,7 @@ def test_the_evaluation_guard_knows_every_production_tag_of_the_loader():
 
 
 def test_question_rounds_post_into_the_channel_each_trigger_names():
-    rounds = _load(ROOT / "inventory/group_vars/n8n_group.yml")["n8n_docker_workflows"][1]
+    rounds = _load(ROOT / "inventory/group_vars/n8n_group.yml")["n8n_workflows"][1]
     post = rounds["nodes"][-1]
     assert _render(post["parameters"]["channelId"]["value"], {}) == "={{ $prevNode.name }}"
     assert "Question round" in post["parameters"]["text"]
