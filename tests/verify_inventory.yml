@@ -8,6 +8,22 @@
 - name: Load the sample inventory
   ansible.builtin.import_playbook: ../inventory/load_tofu.yml
 
+- name: Verify which guests get the baseline
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require the baseline import to name exactly the deployed groups
+      ansible.builtin.assert:
+        that:
+          - site_plays[1]['ansible.builtin.import_playbook'] == 'jacobpevans.platform.baseline'
+          - >-
+            site_plays[1].vars.baseline_hosts.split(':') | sort
+            == ['crawl4ai_group', 'dify_group', 'docker_ai_group', 'langflow_group', 'langgraph_group', 'n8n_group',
+                'searxng_group', 'sim_eval_group', 'vpn_exit_group']
+      vars:
+        site_plays: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../playbooks/site.yml') | from_yaml }}"
+
 - name: Verify the hosts of each group
   hosts: localhost
   gather_facts: false
