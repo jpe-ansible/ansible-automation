@@ -22,6 +22,8 @@
           - groups.crawl4ai_group == ['crawl-a']
           - groups.langflow_group == ['langflow-a']
           - groups.sim_eval_group == ['sim-eval-a']
+          - groups.specialist_eval_group == ['specialist-eval-a']
+          - "'specialist-eval-a' not in groups.service_guests"
           - groups.searxng_group == ['search-a']
           - groups.vpn_exit_group == ['vpn-exit-a']
           - groups.squid_group == ['squid-a']

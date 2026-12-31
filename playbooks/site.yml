@@ -6,7 +6,7 @@
   ansible.builtin.import_playbook: jacobpevans.platform.baseline
   vars:
     baseline_hosts: "docker_ai_group:n8n_group:dify_group:langgraph_group:\
-      crawl4ai_group:searxng_group:langflow_group:vpn_exit_group"
+      crawl4ai_group:searxng_group:langflow_group:specialist_eval_group:vpn_exit_group"
 
 - name: Read the private values of our services
   hosts: "docker_ai_group:dify_group:langgraph_group:n8n_group:\

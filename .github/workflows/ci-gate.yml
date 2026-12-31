@@ -58,6 +58,20 @@ jobs:
       - name: Install the roles
         run: ansible-galaxy role install -r requirements.yml
 
+      - name: Check that the n8n version and its image digest match
+        shell: bash
+        run: |
+          values=inventory/group_vars/n8n_group.yml
+          version="$(sed -n 's/^n8n_version: //p' "$values")"
+          [[ -n "$version" ]] || { echo "::error::n8n_version is missing in $values"; exit 1; }
+          image="$(sed -n 's/^n8n_container_image_registry_prefix: //p' "$values")n8nio/n8n:${version}"
+          pinned="$(grep -oE 'sha256:[0-9a-f]{64}' "$values")"
+          published="$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')"
+          if [[ "$published" != "$pinned" ]]; then
+            echo "::error::n8n ${version} is published as ${published}, pinned is ${pinned}"
+            exit 1
+          fi
+
       - name: Verify the inventory the plays read
         env:
           PROXMOX_SUBDOMAIN: example.test
