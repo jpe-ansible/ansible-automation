@@ -261,7 +261,22 @@ def test_the_guest_values_reach_every_group_of_the_loader():
     hosts = _load(ROOT / "inventory/hosts.yml")
     assert set(hosts["all"]["children"]["service_guests"]["children"]) == set(
         added["vars"]["inventory_resolve_container_groups"]
-    )
+    ) - {"specialist_eval_group"}
+
+
+def test_the_baseline_names_exactly_the_deployed_groups():
+    (play,) = [p for p in _load(SITE) if p.get("ansible.builtin.import_playbook") == "jacobpevans.platform.baseline"]
+    assert _hosts({"hosts": play["vars"]["baseline_hosts"]}) == {
+        "crawl4ai_group",
+        "dify_group",
+        "docker_ai_group",
+        "langflow_group",
+        "langgraph_group",
+        "n8n_group",
+        "searxng_group",
+        "specialist_eval_group",
+        "vpn_exit_group",
+    }
 
 
 def test_new_site_plays_use_the_collection_roles_and_existing_tags():
