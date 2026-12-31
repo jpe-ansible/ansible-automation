@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.8.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.7.1...v0.8.0) (2026-12-30)
+
+
+### Features
+
+* **n8n:** deploy n8n with the maintained role ([#36](https://github.com/jpe-ansible/ansible-automation/issues/36)) ([e19660a](https://github.com/jpe-ansible/ansible-automation/commit/e19660a0a0cde91b98b569cbfce13d1b279ec10a))
+
+
+### Bug Fixes
+
+* **ansible:** read host facts in every run ([#43](https://github.com/jpe-ansible/ansible-automation/issues/43)) ([f91c279](https://github.com/jpe-ansible/ansible-automation/commit/f91c279f9a266d39ed948022dc01964853691dab))
+* **n8n:** pin the container image by its digest ([#42](https://github.com/jpe-ansible/ansible-automation/issues/42)) ([6879a2c](https://github.com/jpe-ansible/ansible-automation/commit/6879a2cfc059ee64b7b7e3f10bd1581e7da5e7c4))
+* **n8n:** remove the question rounds workflow ([#44](https://github.com/jpe-ansible/ansible-automation/issues/44)) ([ddcf2ad](https://github.com/jpe-ansible/ansible-automation/commit/ddcf2adada7744b54023e672a048c84b6d84fc63))
+
 ## [0.7.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.7.0...v0.7.1) (2026-12-29)
 
 
