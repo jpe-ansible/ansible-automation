@@ -57,15 +57,6 @@
           - hatchet_docker_db_host is search('\.example\.test$')
           - hatchet_docker_work_loop_enabled is true
 
-- name: Verify the values the n8n role reads
-  hosts: n8n_group
-  gather_facts: false
-  tasks:
-    - name: Require the database host in the zone
-      ansible.builtin.assert:
-        that:
-          - n8n_docker_db_host is search('\.example\.test$')
-
 - name: Verify the values the Dify role reads
   hosts: dify_group
   gather_facts: false
@@ -117,14 +108,13 @@
 # service_guests.yml, then the group's file, then the guest's file. A name that neither the role nor this
 # repository defines stops here.
 - name: Verify that every default and value renders
-  hosts: "docker_ai_group:n8n_group:dify_group:langgraph_group:crawl4ai_group:searxng_group:\
+  hosts: "docker_ai_group:dify_group:langgraph_group:crawl4ai_group:searxng_group:\
     langflow_group:sim_eval_group:vpn_exit_group"
   gather_facts: false
   vars:
     verified_group: "{{ group_names | intersect(verified_roles.keys() | list) | first }}"
     verified_roles:
       docker_ai_group: {collection: ci, role: hatchet_docker}
-      n8n_group: {collection: apps, role: n8n_docker}
       dify_group: {collection: ai_apps, role: dify_docker}
       langgraph_group: {collection: ai_apps, role: langgraph_docker}
       crawl4ai_group: {collection: ai_apps, role: crawl4ai_docker}
@@ -194,7 +184,47 @@
              | map('join', ': ') | list }}
       vars:
         verified_secret_errors: >-
-          OpenBao fetch did not supply it|missing from bao_apps_secrets|is not seeded|openssl rand|N8N_OWNER_PASSWORD
+          OpenBao fetch did not supply it|missing from bao_apps_secrets|is not seeded|openssl rand
         verified_faults: >-
           {{ verified_values.results | selectattr('failed', 'defined') | selectattr('failed')
              | rejectattr('msg', 'search', verified_secret_errors) | list }}
+
+- name: Give the sample a proxy password
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Set the password the n8n values read from this host
+      ansible.builtin.set_fact:
+        openbao_secrets_by_domain: {apps: {vpn_exit_proxy_password: sample}}
+
+# Our values meet the maintained role here: a renamed or missing name stops the render.
+- name: Verify what the n8n role installs with our values
+  hosts: n8n_group
+  gather_facts: false
+  vars:
+    bao_apps_secrets: {n8n_db_password: database, n8n_owner_password: Owner-Sample-1, n8n_encryption_key: key}
+    n8n_role: "{{ playbook_dir }}/../roles/mash.n8n"
+    n8n_env: "{{ lookup('ansible.builtin.template', n8n_role ~ '/templates/env.j2') }}"
+    n8n_unit: "{{ lookup('ansible.builtin.template', n8n_role ~ '/templates/systemd/n8n.service.j2') }}"
+  tasks:
+    - name: Load the shared defaults
+      ansible.builtin.include_role:
+        name: devture.systemd_docker_base
+        public: true
+    - name: Let the role check our values
+      ansible.builtin.include_role:
+        name: mash.n8n
+        tasks_from: validate_config
+        public: true
+    - name: Require the outside database, the store's key, one stable owner login, the proxy and the published port
+      ansible.builtin.assert:
+        that:
+          - n8n_env is search('(?m)^DB_TYPE=postgresdb$')
+          - n8n_env is search('(?m)^DB_POSTGRESDB_HOST=\S+\.example\.test$')
+          - n8n_env is search('(?m)^DB_POSTGRESDB_PASSWORD=database$')
+          - n8n_env is search('(?m)^N8N_ENCRYPTION_KEY=key$')
+          - n8n_env is search('(?m)^N8N_INSTANCE_OWNER_PASSWORD_HASH=\$2b\$\d{2}\$[./A-Za-z0-9]{53}$')
+          - n8n_env is search('(?m)^HTTPS_PROXY=http://\S+:sample@\S+\.example\.test:8888$')
+          - n8n_env == lookup('ansible.builtin.template', n8n_role ~ '/templates/env.j2')
+          - n8n_unit is search('-p 5678:5678 ')
+          - n8n_unit is search(' docker\.io/n8nio/n8n:' ~ (n8n_version | regex_escape) ~ '@sha256:[0-9a-f]{64} ')

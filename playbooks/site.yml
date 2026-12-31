@@ -35,14 +35,36 @@
       block:
         - name: Gather facts
           ansible.builtin.include_tasks: tasks/gather.yml
-        - name: Include n8n_docker role
+        - name: Install Docker
           ansible.builtin.include_role:
-            name: jacobpevans.apps.n8n_docker
+            name: jacobpevans.platform.docker_engine
+          vars:
+            docker_engine_configure_daemon_json: true
+        - name: Load the defaults the n8n role shares with its sister roles
+          ansible.builtin.include_role:
+            name: devture.systemd_docker_base
+            public: true
+        # Its settings file holds secrets, which a diff would print.
+        - name: Install n8n
+          ansible.builtin.include_role:
+            name: mash.n8n
+            public: true
+            apply:
+              diff: false
+        # A check run cannot start a service or a version that is not there yet.
+        - name: Start n8n and import our workflows
+          ansible.builtin.include_tasks: tasks/n8n_start.yml
+          when: not (ansible_check_mode and n8n_restart_necessary | bool)
       rescue:
         - name: Record isolated failure and continue
           ansible.builtin.include_tasks: tasks/record_isolated_failure.yml
           vars:
             _isolated_play_name: n8n_docker
+  handlers:
+    - name: Restart n8n
+      ansible.builtin.systemd_service:
+        name: "{{ n8n_identifier }}.service"
+        state: restarted
 
 - name: Configure Hatchet batch workflow service
   hosts: docker_ai_group

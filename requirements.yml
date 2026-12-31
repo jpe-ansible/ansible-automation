@@ -6,11 +6,6 @@ collections:
     type: git
     version: v5
 
-  # The n8n and Hatchet roles.
-  - name: https://github.com/jpe-ansible/ansible-collection-apps.git
-    type: git
-    version: v0
-
   # The Dify, LangGraph, Crawl4AI and search service roles.
   - name: https://github.com/jpe-ansible/ansible-collection-ai-apps.git
     type: git

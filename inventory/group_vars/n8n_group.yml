@@ -1,63 +1,76 @@
 ---
-# Workflow engine — OpenBao-sourced secrets (apps domain). OpenBao is the only source: each secret ends in
-# `| default(undef(), true) | mandatory(...)`, so an absent or empty value
-# aborts the play instead of being rendered over a live credential.
-#
-# These fields are app-namespaced (n8n_*) so the flat merge into bao_apps_secrets
-# never collides with a sibling app's bare field name.
-#
-# The encryption key is the ONE exception to the no-fallback rule: empty is a
-# supported state there (the role reads the guest's existing key file and
-# asserts a non-empty result), so it keeps its env fallback.
+# Values of the maintained n8n role. OpenBao is the only source of a secret: an absent or empty field stops the play.
 
-# Login for this app's role on the shared cluster. It MUST match the postgres
-# side (postgres_managed_databases reads the same bao_apps_secrets.n8n_db_password),
-# so both ends resolve one canonical value. Generated at source in the secret
-# store, never hand-typed.
-n8n_docker_db_password: >-
+# GitHub marks a pre-release, Docker Hub does not.
+# renovate: datasource=github-releases depName=n8n-io/n8n versioning=semver
+n8n_version: 3.7.6
+# Docker pulls by the digest and ignores the tag, so a new version needs its new digest here.
+n8n_container_image_tag: "{{ n8n_version }}@sha256:159f0a34add1ebc16dfc788997f2c2d7efafc505527ce735564245520df7d7b4"
+# Docker Hub, so the pull goes through our cache.
+n8n_container_image_registry_prefix: docker.io/
+# The Docker module reports a pull as a change in every check run; the command does not.
+devture_systemd_docker_base_container_image_pull_method: command
+
+n8n_base_path: /opt/n8n
+n8n_hostname: "n8n.{{ ingress_domain }}"
+n8n_container_http_host_bind_port: "{{ hostvars['localhost'].tofu_data.constants.service_ports.n8n_web }}"
+# The proxy in front runs on another guest and reads no container labels.
+n8n_container_labels_traefik_enabled: false
+
+# The role reads these two from a helper role that has no other use here.
+devture_playbook_help_container_retries_count: 3
+devture_playbook_help_container_retries_delay: 10
+
+# The shared cluster. n8n reaches it by the full name of the guest that holds the primary; a standby refuses writes.
+n8n_database_type: postgres
+n8n_database_socket_enabled: false
+n8n_database_hostname: >-
+  {{ (postgres_primary_host if (postgres_primary_host | default('', true) | length > 0) else 'postgres')
+     }}.{{ hostvars['localhost']['tofu_data']['domain'] }}
+n8n_database_port: "{{ hostvars['localhost'].tofu_data.constants.service_ports.postgres_default }}"
+n8n_database_password: >-
   {{ bao_apps_secrets.n8n_db_password
      | default(undef(), true)
      | mandatory('N8N_DB_PASSWORD missing: OpenBao fetch did not supply it') }}
 
-# Login of the owner that the first setup creates. The role uses it only while n8n has
-# no owner, so a new value does not change an existing login.
-n8n_docker_owner_password: >-
+# n8n sets this login at every start, so a change in its own settings page does not last.
+n8n_owner_password: >-
   {{ bao_apps_secrets.n8n_owner_password
      | default(undef(), true)
      | mandatory('N8N_OWNER_PASSWORD missing: OpenBao fetch did not supply it') }}
 
-# The credential-encryption key. PROMOTED into the secret store, never
-# generated: it is the only thing that can decrypt the credentials already
-# stored in this app's database. A database backup without it restores
-# workflows whose every credential is permanently unrecoverable — and does so
-# without any error, which is the whole reason it belongs in the secret store
-# rather than only in a root-only file on the guest beside the data it unlocks.
-#
-# Empty here (secret store unavailable AND no env value) does NOT silently
-# become a fresh key: the role falls back to the guest's existing file and
-# asserts a non-empty result before deploying.
-n8n_docker_encryption_key: >-
+# The only key that decrypts the credentials in the database. A restore with another key loses them all.
+n8n_encryption_key: >-
   {{ bao_apps_secrets.n8n_encryption_key
-     | default(lookup('env', 'N8N_ENCRYPTION_KEY'), true) }}
-
-# The shared database cluster has no ingress; n8n reaches it by the full name of
-# the guest that holds the primary. A standby would refuse its writes.
-n8n_docker_db_host: >-
-  {{ (postgres_primary_host if (postgres_primary_host | default('', true) | length > 0) else 'postgres')
-     }}.{{ hostvars['localhost']['tofu_data']['domain'] }}
+     | default(undef(), true)
+     | mandatory('N8N_ENCRYPTION_KEY missing: OpenBao fetch did not supply it') }}
 
 # Feeds are public pages and leave through the VPN exit. Our own services and Slack are called directly,
 # so a stopped exit stops only the feeds.
-n8n_docker_proxy_url: >-
+n8n_proxy_url: >-
   {{ 'http://' ~ hostvars[groups['vpn_exit_group'][0]].vpn_exit_docker_proxy_user ~ ':'
      ~ (hostvars['localhost'].openbao_secrets_by_domain.apps.vpn_exit_proxy_password | default(undef(), true)
         | mandatory('Proxy password missing: OpenBao fetch did not supply it')
         | urlencode | replace('/', '%2F'))
      ~ '@' ~ groups['vpn_exit_group'][0] ~ '.' ~ hostvars['localhost']['tofu_data']['domain'] ~ ':8888' }}
-n8n_docker_no_proxy: >-
+n8n_no_proxy: >-
   localhost,127.0.0.1,.{{ hostvars['localhost']['tofu_data']['domain'] }},.{{ ingress_domain }},slack.com,.slack.com
 
-n8n_docker_credentials:
+# The salt is fixed per host, so the hash and with it the settings file stay the same between runs.
+n8n_environment_variables_additional_variables: |
+  N8N_ENCRYPTION_KEY={{ n8n_encryption_key }}
+  N8N_PROXY_HOPS=1
+  HTTP_PROXY={{ n8n_proxy_url }}
+  HTTPS_PROXY={{ n8n_proxy_url }}
+  NO_PROXY={{ n8n_no_proxy }}
+  N8N_INSTANCE_OWNER_MANAGED_BY_ENV=true
+  N8N_INSTANCE_OWNER_EMAIL=admin@n8n.local
+  N8N_INSTANCE_OWNER_FIRST_NAME=Homelab
+  N8N_INSTANCE_OWNER_LAST_NAME=Admin
+  N8N_INSTANCE_OWNER_PASSWORD_HASH={{ n8n_owner_password
+    | password_hash('bcrypt', salt=(inventory_hostname | hash('sha256'))[:21] ~ 'u') }}
+
+n8n_credentials:
   - id: &bot_id officialFeedsBot
     name: &bot_name Feed notifications
     type: slackApi
@@ -67,7 +80,7 @@ n8n_docker_credentials:
            | default(undef(), true)
            | mandatory('Slack bot token missing: OpenBao fetch did not supply it') }}
 
-n8n_docker_workflows:
+n8n_workflows:
   - id: officialNewsFeed
     name: Official news feeds
     active: false
@@ -127,46 +140,3 @@ n8n_docker_workflows:
         main: [[{node: Post item, type: main, index: 0}]]
       OpenAI News: *post_item
       Claude Status: *post_item
-
-  # Answer buttons exist only in a live Slack turn, so a post starts each agent's question round.
-  # Each trigger carries the name of its channel.
-  - id: questionRounds
-    name: Question rounds
-    active: false
-    settings: {executionOrder: v1, timezone: America/New_York}
-    nodes:
-      - id: vikunja
-        name: vikunja
-        type: &schedule n8n-nodes-base.scheduleTrigger
-        typeVersion: 1.2
-        position: [0, 0]
-        parameters: {rule: {interval: [{field: cronExpression, expression: 45 8-20 * * *}]}}
-      - id: zammad
-        name: zammad
-        type: *schedule
-        typeVersion: 1.2
-        position: [0, 200]
-        parameters: {rule: {interval: [{field: cronExpression, expression: 5 8-20 * * *}]}}
-      - id: post
-        name: Start round
-        type: n8n-nodes-base.slack
-        typeVersion: 2.3
-        position: [320, 100]
-        credentials:
-          slackApi: {id: *bot_id, name: *bot_name}
-        parameters:
-          authentication: accessToken
-          resource: message
-          operation: post
-          select: channel
-          channelId:
-            __rl: true
-            mode: name
-            value: '{% raw %}={{ $prevNode.name }}{% endraw %}'
-          messageType: text
-          text: "Question round: if a question is open, it is in the thread, and one click answers it."
-          otherOptions: {includeLinkToWorkflow: false}
-    connections:
-      vikunja: &start_round
-        main: [[{node: Start round, type: main, index: 0}]]
-      zammad: *start_round
