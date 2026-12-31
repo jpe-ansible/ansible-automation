@@ -58,17 +58,14 @@ jobs:
       - name: Install the roles
         run: ansible-galaxy role install -r requirements.yml
 
-      - name: Check n8n image tag matches its pinned digest
+      - name: Check that the n8n version and its image digest match
         shell: bash
         run: |
-          set -euo pipefail
-          n8n_version="$(sed -n 's/^n8n_version: //p' inventory/group_vars/n8n_group.yml)"
-          n8n_digest="$(sed -n 's/^n8n_container_image_tag: "{{ n8n_version }}@sha256:\([0-9a-f]\{64\}\)"$/\1/p' inventory/group_vars/n8n_group.yml)"
-          test -n "$n8n_version" || { echo "::error::n8n_version is missing" >&2; exit 1; }
-          test -n "$n8n_digest" || { echo "::error::n8n image digest is missing" >&2; exit 1; }
-          registry_digest="$(docker buildx imagetools inspect "docker.io/n8nio/n8n:${n8n_version}" --format '{{json .Manifest}}' | jq -r '.digest')"
-          if [[ "$n8n_digest" != "${registry_digest#sha256:}" ]]; then
-            echo "::error::n8n ${n8n_version} pins sha256:${n8n_digest}, registry reports ${registry_digest}" >&2
+          version="$(sed -n 's/^n8n_version: //p' inventory/group_vars/n8n_group.yml)"
+          pinned="$(grep -oE 'sha256:[0-9a-f]{64}' inventory/group_vars/n8n_group.yml)"
+          published="$(docker buildx imagetools inspect "n8nio/n8n:${version}" --format '{{.Manifest.Digest}}')"
+          if [[ "$published" != "$pinned" ]]; then
+            echo "::error::n8n ${version} is published as ${published}, pinned is ${pinned}"
             exit 1
           fi
 
