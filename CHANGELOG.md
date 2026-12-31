@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.8.0...v0.9.0) (2026-12-31)
+
+
+### Features
+
+* **baseline:** cover the remaining automation guests ([#40](https://github.com/jpe-ansible/ansible-automation/issues/40)) ([bde6413](https://github.com/jpe-ansible/ansible-automation/commit/bde6413cfa94b36b0e5650857e70bfa16bb6edf0))
+
 ## [0.8.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.7.1...v0.8.0) (2026-12-30)
 
 
