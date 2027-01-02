@@ -58,3 +58,121 @@ hatchet_docker_work_loop_secrets:
        ['OPENBAO_APPROLE_HATCHET_WORK_LOOP_SECRET_ID'] | default('', true) }}
 hatchet_docker_work_loop_audit_task: 11296
 hatchet_docker_work_loop_hindsight_url: "https://hindsight.{{ ingress_domain }}"
+
+# What the work loop knows about each area. The worker reads the SKILL.md at the pinned commit; an area without a
+# fitting public skill uses the maker's documentation and the repository's AGENTS.md. `proof` shows that the area works
+# after a converge; the task itself names the reading that proves its change.
+hatchet_docker_work_loop_areas:
+  splunk-cribl:
+    repositories: [jpe-ansible/ansible-splunk, jpe-cribl/cc-edge-pack-template]
+    skills:
+      - source: git+https://github.com/splunk/splunk-agent-skills@0b73ff991dffaf4e47d3107afb250c22b9f2da0c
+        path: skills/field-extraction-and-cim-mapping
+    # Cribl has no public skill: "cribl", "cribl pack".
+    docs: [https://docs.cribl.io/stream/packs-standards/]
+    checks: [nix develop --command pre-commit run --all-files]
+    converge: {project: homelab-observability, template: 105}
+    proof: {query: 'min(gatus_results_endpoint_success{name=~"splunk-.*"})', expected: 1}
+  opentofu-terrakube:
+    repositories: [jpe-opentofu/tf-homelab-apps, jpe-opentofu/tf-proxmox-infrastructure]
+    skills:
+      - source: git+https://github.com/hashicorp/agent-skills@5e30fa5c867ba6777c37e4206babfd08049c396f
+        path: plugins/terraform/skills/terraform-style-guide
+    # Terrakube has no public skill: "terrakube".
+    docs: [https://docs.terrakube.io/]
+    # Runs format, validate and tflint in every root; the switch lets the shell open without a login.
+    checks: [env TERRAKUBE_ENV_OPTIONAL=1 nix develop --command pre-commit run --all-files]
+    # Terrakube plans and applies; the job server has no template for it.
+    converge: {}
+    proof: {query: 'min(gatus_results_endpoint_success{name=~"terrakube.*"})', expected: 1}
+  ansible-semaphore:
+    repositories:
+      - jpe-ansible/ansible-cicd
+      - jpe-ansible/ansible-collection-ci
+      - jpe-ansible/ansible-collection-platform
+    # No fitting public skill: "ansible", "ansible collection", "semaphore ui".
+    skills: []
+    docs:
+      - https://docs.ansible.com/ansible/latest/tips_tricks/ansible_tips_tricks.html
+      - https://docs.ansible.com/ansible/latest/dev_guide/developing_collections.html
+      - https://docs.semaphoreui.com/user-guide/task-templates/
+    checks: &ansible_checks
+      - nix develop --command ansible-galaxy collection install -r requirements.yml -p .ansible/collections
+      - nix develop --command ansible-lint
+      - nix develop --command pre-commit run --all-files
+    converge: {project: homelab-apps, template: 312}
+    proof: {query: 'min(gatus_results_endpoint_success{name="semaphore"})', expected: 1}
+  security-openbao:
+    repositories: [jpe-ansible/ansible-secrets-management]
+    # No fitting public skill: "openbao", "vault secrets".
+    skills: []
+    docs: [https://openbao.org/docs/concepts/policies/]
+    checks: *ansible_checks
+    converge: {project: homelab-secrets, template: 368}
+    proof: {query: 'min(gatus_results_endpoint_success{name="openbao"})', expected: 1}
+  nix:
+    repositories: [jpe-nix/nix-hermes, jpe-nix/nix-ai, jpe-nix/nix-home]
+    skills:
+      - source: git+https://github.com/olafkfreund/nix-skills@f5c8e8b3b3255e323e5b84192d0b6ed2e79ef4f4
+        path: skills/nix-workflow
+    docs: []
+    checks: [nix flake check]
+    # A release is the end of the path here; the consumers take it with their next pin.
+    converge: {}
+    proof:
+      command: gh release view --json tagName,publishedAt
+      expected: a release published after the merge
+  proxmox:
+    repositories: [jpe-ansible/ansible-collection-proxmox]
+    # No fitting public skill: "proxmox".
+    skills: []
+    docs: [https://pve.proxmox.com/wiki/Category:Reference_Documentation]
+    checks: *ansible_checks
+    converge: {project: homelab-pve, template: 360}
+    proof: {query: 'min(up{job="pve_exporter"})', expected: 1}
+  networking:
+    repositories: [jpe-ansible/ansible-networking]
+    # No fitting public skill: "networking dns", "traefik", "firewall nftables", "unifi".
+    skills: []
+    docs:
+      - https://doc.traefik.io/traefik/
+      - https://haproxy.com/documentation/haproxy-configuration-manual/latest/
+    checks: *ansible_checks
+    converge: {project: homelab-apps, template: 257}
+    proof: {query: 'min(up{job="traefik"})', expected: 1}
+  observability:
+    repositories: [jpe-ansible/ansible-observability, jpe-ansible/ansible-collection-observability]
+    skills:
+      - source: git+https://github.com/grafana/skills@dabe5c7b560e7db1067efd0e9a62be3204cd18e8
+        path: skills/grafana-core/promql
+    docs: []
+    checks: *ansible_checks
+    converge: {project: homelab-apps, template: 260}
+    proof: {query: 'min(gatus_results_endpoint_success{name=~"grafana|vm"})', expected: 1}
+  database-storage:
+    repositories: [jpe-ansible/ansible-database, jpe-ansible/ansible-storage]
+    # No fitting public skill: "postgres", "zfs", "minio".
+    skills: []
+    docs: [https://www.postgresql.org/docs/current/runtime-config.html]
+    checks: *ansible_checks
+    converge: {project: homelab-apps, template: 249}
+    proof: {query: 'min(up{job="pgbackrest_exporter"})', expected: 1}
+  media-smarthome:
+    repositories: [jpe-ansible/ansible-smarthome, jpe-ansible/ansible-collection-home-assistant]
+    # No fitting public skill: "home assistant", "jellyfin", "plex sonarr".
+    skills: []
+    docs: [https://github.com/home-assistant/home-assistant.io/tree/current/source/_docs/configuration]
+    checks: *ansible_checks
+    converge: {project: homelab-apps, template: 231}
+    proof: {query: 'min(gatus_results_endpoint_success{name="homeassistant"})', expected: 1}
+  github-ci:
+    repositories: [JacobPEvans/.github]
+    skills:
+      - source: git+https://github.com/github/awesome-copilot@a76e5d427864407dd014a49602153da65083da3e
+        path: skills/github-actions-hardening
+    docs: []
+    checks: [uvx --with pyyaml --with tiktoken python -m unittest discover -s tests]
+    converge: {}
+    proof:
+      command: gh release view --json tagName,publishedAt
+      expected: a release published after the merge
