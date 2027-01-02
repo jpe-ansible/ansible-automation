@@ -10,6 +10,24 @@ hermes_brain_model: medium
 
 # Production console: import the agent DSLs so the operator can view and tune them.
 dify_docker_import_agent_dsls: true
+# The catalog agents this play imports and updates. It leaves every other app in the console as it is.
+dify_docker_agent_dsl_select:
+  - agent-audit
+  - ai-news
+  - credential-steward
+  - daily-innovation
+  - model-scout
+  - pr-keeper
+  - promotion-review
+  - release-digest
+  - repo-janitor
+  - splunk-deepdive
+  - tier2-rotation
+  - vikunja-clerk
+  - vikunja-triage
+  - voice-learn
+  - youtrack-clerk
+  - zammad-triage
 
 # PR automation catalog apps use the fixture in shadow mode by default.
 dify_docker_agent_app_variables:
