@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.11.2...v0.12.0) (2027-01-02)
+
+
+### Features
+
+* **hatchet:** approve a task of the work loop with a Slack click ([#54](https://github.com/jpe-ansible/ansible-automation/issues/54)) ([02a6c92](https://github.com/jpe-ansible/ansible-automation/commit/02a6c92ca861432e8b475430b9e1b0d81905ad34))
+
 ## [0.11.2](https://github.com/jpe-ansible/ansible-automation/compare/v0.11.1...v0.11.2) (2027-01-02)
 
 
