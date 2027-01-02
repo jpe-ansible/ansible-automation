@@ -119,8 +119,8 @@ hatchet_docker_work_loop_areas:
     skills: []
     docs: ["https://openbao.org/docs/concepts/policies/"]
     checks: *ansible_checks
-    converge: security-openbao-config
-    proof: {query: 'min(gatus_results_endpoint_success{name="openbao"})', expected: 1}
+    converge: security-authelia-baseline
+    proof: {query: 'min(gatus_results_endpoint_success{name="authelia"})', expected: 1}
   nix:
     repositories: [jpe-nix/nix-hermes, jpe-nix/nix-ai, jpe-nix/nix-home]
     skills:
