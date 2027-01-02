@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.11.0...v0.11.1) (2027-01-02)
+
+
+### Performance Improvements
+
+* **site:** read no secrets in a baseline-only run ([#50](https://github.com/jpe-ansible/ansible-automation/issues/50)) ([96bd2fb](https://github.com/jpe-ansible/ansible-automation/commit/96bd2fbec22df5b016bc35af9c38f993a806713c))
+
 ## [0.11.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.10.0...v0.11.0) (2027-01-02)
 
 
