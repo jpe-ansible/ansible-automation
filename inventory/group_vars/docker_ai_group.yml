@@ -57,6 +57,8 @@ hatchet_docker_work_loop_secrets:
     {{ (hostvars['localhost'].openbao_platform_env_doc | default({}))
        ['OPENBAO_APPROLE_HATCHET_WORK_LOOP_SECRET_ID'] | default('', true) }}
 hatchet_docker_work_loop_audit_task: 11296
+# A click of this Slack user on the buttons of the loop approves a task.
+hatchet_docker_work_loop_operator_slack_user: "{{ lookup('env', 'SLACK_MEMBER_ID') }}"
 hatchet_docker_work_loop_hindsight_url: "https://hindsight.{{ ingress_domain }}"
 
 # The coder of the areas works in the agent sandbox. Its public host key is the one ansible-agents reviews.
