@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.9.0...v0.10.0) (2027-01-02)
+
+
+### Features
+
+* **dify:** import a fixed list of catalog agents ([#46](https://github.com/jpe-ansible/ansible-automation/issues/46)) ([ac87bb6](https://github.com/jpe-ansible/ansible-automation/commit/ac87bb63d1477da846c9fddf8285dcbe44f41daa))
+
 ## [0.9.0](https://github.com/jpe-ansible/ansible-automation/compare/v0.8.0...v0.9.0) (2026-12-31)
 
 
