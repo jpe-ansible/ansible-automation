@@ -58,3 +58,131 @@ hatchet_docker_work_loop_secrets:
        ['OPENBAO_APPROLE_HATCHET_WORK_LOOP_SECRET_ID'] | default('', true) }}
 hatchet_docker_work_loop_audit_task: 11296
 hatchet_docker_work_loop_hindsight_url: "https://hindsight.{{ ingress_domain }}"
+
+# The coder of the areas works in the agent sandbox. Its public host key is the one ansible-agents reviews.
+hatchet_docker_work_loop_sandbox_host: >-
+  {{ hostvars['localhost']['tofu_data']['docker_vms'].values() | selectattr('tags', 'contains', 'agent-sandbox')
+     | rejectattr('tags', 'contains', 'openhands') | map(attribute='ip') | first }}
+hatchet_docker_work_loop_sandbox_host_key: >-
+  ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJQ+W5/yZjq3WPnvOkeqIs8PdAJGZ7pAjEQEREzR3fh7
+
+# What the work loop knows about each area. The worker reads the SKILL.md at the pinned commit, the maker's
+# documentation in `docs` and the repository's AGENTS.md if it has one. `converge` names the job that
+# deploys a merged change; when it is empty, the loop starts no job.
+# `proof` shows that the area works afterwards: a query where a metric exists, else a command. The task itself may name
+# the reading that proves its change.
+# The task text may hold `converge: <job>` in place of the job of its area.
+hatchet_docker_work_loop_areas:
+  splunk-cribl:
+    repositories: [jpe-ansible/ansible-splunk, jpe-cribl/cc-edge-pack-template]
+    skills:
+      - path: skills/field-extraction-and-cim-mapping
+        source: git+https://github.com/splunk/splunk-agent-skills@0b73ff991dffaf4e47d3107afb250c22b9f2da0c
+    # Cribl has no public skill: "cribl", "cribl pack".
+    docs: ["https://docs.cribl.io/stream/packs-standards/"]
+    checks:
+      - "ansible-splunk: nix develop --command pre-commit run --all-files"
+      - "cc-edge-pack-template: nix develop --command lefthook run pre-commit --all-files"
+    converge: splunk-site
+    proof: {query: 'min(gatus_results_endpoint_success{name=~"splunk-.*"})', expected: 1}
+  opentofu-terrakube:
+    repositories: [jpe-opentofu/tf-homelab-apps, jpe-opentofu/tf-proxmox-infrastructure]
+    skills:
+      - path: plugins/terraform/skills/terraform-style-guide
+        source: git+https://github.com/hashicorp/agent-skills@5e30fa5c867ba6777c37e4206babfd08049c396f
+    # Terrakube has no public skill: "terrakube".
+    docs: ["https://docs.terrakube.io/"]
+    # Runs format, validate and tflint in every root; offline validation needs no Terrakube login.
+    checks: [env TERRAKUBE_ENV_OPTIONAL=1 nix develop --command pre-commit run --all-files]
+    converge: ""
+    proof: {query: 'min(gatus_results_endpoint_success{name=~"terrakube.*"})', expected: 1}
+  ansible-semaphore:
+    repositories:
+      - jpe-ansible/ansible-cicd
+      - jpe-ansible/ansible-collection-ci
+      - jpe-ansible/ansible-collection-platform
+    # No fitting public skill: "ansible", "ansible collection", "semaphore ui".
+    skills: []
+    docs:
+      - https://docs.ansible.com/ansible/latest/tips_tricks/ansible_tips_tricks.html
+      - https://docs.ansible.com/ansible/latest/dev_guide/developing_collections.html
+      - https://docs.semaphoreui.com/user-guide/task-templates/
+    checks: &ansible_checks
+      - nix develop --command ansible-galaxy collection install -r requirements.yml -p .ansible/collections
+      - nix develop --command ansible-lint
+      - nix develop --command pre-commit run --all-files
+    converge: cicd-opentofu-cli
+    proof: {query: 'min(gatus_results_endpoint_success{name="semaphore"})', expected: 1}
+  security-openbao:
+    repositories: [jpe-ansible/ansible-secrets-management]
+    # No fitting public skill: "openbao", "vault secrets".
+    skills: []
+    docs: ["https://openbao.org/docs/concepts/policies/"]
+    checks: *ansible_checks
+    converge: security-openbao-config
+    proof: {query: 'min(gatus_results_endpoint_success{name="openbao"})', expected: 1}
+  nix:
+    repositories: [jpe-nix/nix-hermes, jpe-nix/nix-ai, jpe-nix/nix-home]
+    skills:
+      - path: skills/nix-workflow
+        source: git+https://github.com/olafkfreund/nix-skills@f5c8e8b3b3255e323e5b84192d0b6ed2e79ef4f4
+    docs: []
+    checks: [nix flake check]
+    converge: ""
+    proof:
+      command: gh release view --json tagName,publishedAt
+      expected: a release published after the merge
+  proxmox:
+    repositories: [jpe-ansible/ansible-collection-proxmox]
+    # No fitting public skill: "proxmox".
+    skills: []
+    docs: ["https://pve.proxmox.com/wiki/Category:Reference_Documentation"]
+    checks: *ansible_checks
+    converge: proxmox-nodes-converge-2-guests
+    proof: {query: 'min(up{job="pve_exporter"})', expected: 1}
+  networking:
+    repositories: [jpe-ansible/ansible-networking]
+    # No fitting public skill: "networking dns", "traefik", "firewall nftables", "unifi".
+    skills: []
+    docs:
+      - https://doc.traefik.io/traefik/
+      - https://haproxy.com/documentation/haproxy-configuration-manual/latest/
+    checks: *ansible_checks
+    converge: networking-traefik
+    proof: {query: 'min(up{job="traefik"})', expected: 1}
+  observability:
+    repositories: [jpe-ansible/ansible-observability, jpe-ansible/ansible-collection-observability]
+    skills:
+      - path: skills/grafana-core/promql
+        source: git+https://github.com/grafana/skills@dabe5c7b560e7db1067efd0e9a62be3204cd18e8
+    docs: []
+    checks: *ansible_checks
+    converge: observability-prometheus
+    proof: {query: 'min(gatus_results_endpoint_success{name=~"grafana|vm"})', expected: 1}
+  database-storage:
+    repositories: [jpe-ansible/ansible-database, jpe-ansible/ansible-storage]
+    # No fitting public skill: "postgres", "zfs", "minio".
+    skills: []
+    docs: ["https://www.postgresql.org/docs/current/runtime-config.html"]
+    checks: *ansible_checks
+    converge: database-postgres
+    proof: {query: 'min(up{job="pgbackrest_exporter"})', expected: 1}
+  media-smarthome:
+    repositories: [jpe-ansible/ansible-smarthome, jpe-ansible/ansible-collection-home-assistant]
+    # No fitting public skill: "home assistant", "jellyfin", "plex sonarr".
+    skills: []
+    docs: ["https://github.com/home-assistant/home-assistant.io/tree/current/source/_docs/configuration"]
+    checks: *ansible_checks
+    converge: smarthome-site
+    proof: {query: 'min(gatus_results_endpoint_success{name="homeassistant"})', expected: 1}
+  github-ci:
+    repositories: [jpe-ansible/.github]
+    skills:
+      - path: skills/github-actions-hardening
+        source: git+https://github.com/github/awesome-copilot@a76e5d427864407dd014a49602153da65083da3e
+    docs: []
+    checks: [uvx --with pyyaml pytest -q tests]
+    converge: ""
+    proof:
+      command: gh release view --json tagName,publishedAt
+      expected: a release published after the merge
