@@ -21,6 +21,7 @@
          and ansible_skip_tags | intersect(automation_vpn_exit_tags) | length == 0 }}
   tasks:
     - name: Read the settings document and our OpenBao domains
+      when: ansible_run_tags | difference(['baseline']) | length > 0
       ansible.builtin.import_tasks: tasks/automation_secrets.yml
 
 - name: Configure n8n workflow automation

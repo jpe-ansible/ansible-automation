@@ -77,6 +77,9 @@ def test_the_secrets_play_precedes_every_role_play_and_covers_their_hosts():
 
     secrets = plays[secrets_at]
     assert "always" in _tags(secrets), "a tagged run would converge a service without its secrets"
+    assert secrets["tasks"][0]["when"] == (
+        "ansible_run_tags | difference(['baseline']) | length > 0"
+    )
     needs = set()
     for play in (plays[i] for i in converging_at):
         needs |= _hosts(play)
