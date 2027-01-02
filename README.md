@@ -91,6 +91,7 @@ and roles of `requirements.yml`; every other check reads this repository alone. 
 | `PROXMOX_SUBDOMAIN` | `service_guests.yml`, `dify_group.yml`, the kill test playbook | ingress subdomain every fronted vhost lives under |
 | `SECRET_STORE_ADDR` | `inventory/group_vars/dify_group.yml` | OpenBao address handed to the Dify apps |
 | `SECRET_STORE_KV_MOUNT` | `all.yml`, `automation_secrets.yml` | KV mount of the settings document and the domains, default `secret` |
+| `SLACK_MEMBER_ID` | `inventory/group_vars/docker_ai_group.yml` | Slack user whose click approves a task of the work loop |
 | `TOFU_INVENTORY_PATH` | the kill test playbook | must be empty, so the kill test uses the published inventory |
 
 ## Validate
