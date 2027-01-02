@@ -60,8 +60,8 @@ hatchet_docker_work_loop_audit_task: 11296
 hatchet_docker_work_loop_hindsight_url: "https://hindsight.{{ ingress_domain }}"
 
 # What the work loop knows about each area. The worker reads the SKILL.md at the pinned commit, the maker's
-# documentation in `docs` and the repository's AGENTS.md if it has one. An empty `converge` means that the loop
-# starts no job.
+# documentation in `docs` and the repository's AGENTS.md if it has one. `converge` names the job that
+# deploys a merged change; when it is empty, the loop starts no job.
 # `proof` shows that the area works afterwards; the task itself names the reading that proves its change.
 hatchet_docker_work_loop_areas:
   splunk-cribl:
@@ -72,7 +72,7 @@ hatchet_docker_work_loop_areas:
     # Cribl has no public skill: "cribl", "cribl pack".
     docs: [https://docs.cribl.io/stream/packs-standards/]
     checks: [nix develop --command pre-commit run --all-files]
-    converge: {project: homelab-observability, template: 105}
+    converge: splunk-site
     proof: {query: 'min(gatus_results_endpoint_success{name=~"splunk-.*"})', expected: 1}
   opentofu-terrakube:
     repositories: [jpe-opentofu/tf-homelab-apps, jpe-opentofu/tf-proxmox-infrastructure]
@@ -83,7 +83,7 @@ hatchet_docker_work_loop_areas:
     docs: [https://docs.terrakube.io/]
     # Runs format, validate and tflint in every root; offline validation needs no Terrakube login.
     checks: [env TERRAKUBE_ENV_OPTIONAL=1 nix develop --command pre-commit run --all-files]
-    converge: {}
+    converge: ""
     proof: {query: 'min(gatus_results_endpoint_success{name=~"terrakube.*"})', expected: 1}
   ansible-semaphore:
     repositories:
@@ -100,7 +100,7 @@ hatchet_docker_work_loop_areas:
       - nix develop --command ansible-galaxy collection install -r requirements.yml -p .ansible/collections
       - nix develop --command ansible-lint
       - nix develop --command pre-commit run --all-files
-    converge: {project: homelab-apps, template: 312}
+    converge: cicd-opentofu-cli
     proof: {query: 'min(gatus_results_endpoint_success{name="semaphore"})', expected: 1}
   security-openbao:
     repositories: [jpe-ansible/ansible-secrets-management]
@@ -108,7 +108,7 @@ hatchet_docker_work_loop_areas:
     skills: []
     docs: [https://openbao.org/docs/concepts/policies/]
     checks: *ansible_checks
-    converge: {project: homelab-secrets, template: 368}
+    converge: security-openbao-config
     proof: {query: 'min(gatus_results_endpoint_success{name="openbao"})', expected: 1}
   nix:
     repositories: [jpe-nix/nix-hermes, jpe-nix/nix-ai, jpe-nix/nix-home]
@@ -117,7 +117,7 @@ hatchet_docker_work_loop_areas:
         path: skills/nix-workflow
     docs: []
     checks: [nix flake check]
-    converge: {}
+    converge: ""
     proof:
       command: gh release view --json tagName,publishedAt
       expected: a release published after the merge
@@ -127,7 +127,7 @@ hatchet_docker_work_loop_areas:
     skills: []
     docs: [https://pve.proxmox.com/wiki/Category:Reference_Documentation]
     checks: *ansible_checks
-    converge: {project: homelab-pve, template: 360}
+    converge: proxmox-nodes-converge-2-guests
     proof: {query: 'min(up{job="pve_exporter"})', expected: 1}
   networking:
     repositories: [jpe-ansible/ansible-networking]
@@ -137,7 +137,7 @@ hatchet_docker_work_loop_areas:
       - https://doc.traefik.io/traefik/
       - https://haproxy.com/documentation/haproxy-configuration-manual/latest/
     checks: *ansible_checks
-    converge: {project: homelab-apps, template: 257}
+    converge: networking-traefik
     proof: {query: 'min(up{job="traefik"})', expected: 1}
   observability:
     repositories: [jpe-ansible/ansible-observability, jpe-ansible/ansible-collection-observability]
@@ -146,7 +146,7 @@ hatchet_docker_work_loop_areas:
         path: skills/grafana-core/promql
     docs: []
     checks: *ansible_checks
-    converge: {project: homelab-apps, template: 260}
+    converge: observability-prometheus
     proof: {query: 'min(gatus_results_endpoint_success{name=~"grafana|vm"})', expected: 1}
   database-storage:
     repositories: [jpe-ansible/ansible-database, jpe-ansible/ansible-storage]
@@ -154,7 +154,7 @@ hatchet_docker_work_loop_areas:
     skills: []
     docs: [https://www.postgresql.org/docs/current/runtime-config.html]
     checks: *ansible_checks
-    converge: {project: homelab-apps, template: 249}
+    converge: database-postgres
     proof: {query: 'min(up{job="pgbackrest_exporter"})', expected: 1}
   media-smarthome:
     repositories: [jpe-ansible/ansible-smarthome, jpe-ansible/ansible-collection-home-assistant]
@@ -162,7 +162,7 @@ hatchet_docker_work_loop_areas:
     skills: []
     docs: [https://github.com/home-assistant/home-assistant.io/tree/current/source/_docs/configuration]
     checks: *ansible_checks
-    converge: {project: homelab-apps, template: 231}
+    converge: smarthome-site
     proof: {query: 'min(gatus_results_endpoint_success{name="homeassistant"})', expected: 1}
   github-ci:
     repositories: [JacobPEvans/.github]
@@ -171,7 +171,7 @@ hatchet_docker_work_loop_areas:
         path: skills/github-actions-hardening
     docs: []
     checks: [uvx --with pyyaml --with tiktoken python -m unittest discover -s tests]
-    converge: {}
+    converge: ""
     proof:
       command: gh release view --json tagName,publishedAt
       expected: a release published after the merge
