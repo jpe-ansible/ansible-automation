@@ -37,11 +37,12 @@
   hosts: docker_ai_group
   gather_facts: false
   tasks:
-    - name: Require the database host in the zone and the work loop switched on
+    - name: Require the database host in the zone, the work loop switched on and the address of its sandbox
       ansible.builtin.assert:
         that:
           - hatchet_docker_db_host is search('\.example\.test$')
           - hatchet_docker_work_loop_enabled is true
+          - hatchet_docker_work_loop_sandbox_host == '192.0.2.90'
 
 - name: Verify the values the Dify role reads
   hosts: dify_group

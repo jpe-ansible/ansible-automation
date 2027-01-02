@@ -35,5 +35,9 @@
     "vpn-exit-a": { "vmid": 209, "node": "node-a", "ip": "192.0.2.49", "tags": ["vpn-exit"] },
     "llm-gpu-a": { "vmid": 212, "node": "node-a", "ip": "192.0.2.52", "tags": ["llm-gpu"] },
     "unrelated": { "vmid": 207, "node": "node-a", "ip": "192.0.2.47", "tags": ["unrelated"] }
+  },
+  "docker_vms": {
+    "agents-a": { "vmid": 301, "ip": "192.0.2.91", "tags": ["agent-sandbox", "openhands"] },
+    "sandbox-a": { "vmid": 302, "ip": "192.0.2.90", "tags": ["agent-sandbox"] }
   }
 }

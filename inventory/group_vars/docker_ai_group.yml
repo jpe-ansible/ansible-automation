@@ -63,6 +63,13 @@ hatchet_docker_work_loop_hindsight_url: "https://hindsight.{{ ingress_domain }}"
 # documentation in `docs` and the repository's AGENTS.md if it has one. `converge` names the job that
 # deploys a merged change; when it is empty, the loop starts no job.
 # `proof` shows that the area works afterwards; the task itself names the reading that proves its change.
+# The coder of these repositories works in the agent sandbox. Its public host key is the one ansible-agents reviews.
+hatchet_docker_work_loop_sandbox_host: >-
+  {{ hostvars['localhost']['tofu_data']['docker_vms'].values() | selectattr('tags', 'contains', 'agent-sandbox')
+     | rejectattr('tags', 'contains', 'openhands') | map(attribute='ip') | first }}
+hatchet_docker_work_loop_sandbox_host_key: >-
+  ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJQ+W5/yZjq3WPnvOkeqIs8PdAJGZ7pAjEQEREzR3fh7
+# The task text may hold `converge: <job>` in place of the job of its area.
 hatchet_docker_work_loop_areas:
   splunk-cribl:
     repositories: [jpe-ansible/ansible-splunk, jpe-cribl/cc-edge-pack-template]
@@ -70,7 +77,7 @@ hatchet_docker_work_loop_areas:
       - source: git+https://github.com/splunk/splunk-agent-skills@0b73ff991dffaf4e47d3107afb250c22b9f2da0c
         path: skills/field-extraction-and-cim-mapping
     # Cribl has no public skill: "cribl", "cribl pack".
-    docs: [https://docs.cribl.io/stream/packs-standards/]
+    docs: ["https://docs.cribl.io/stream/packs-standards/"]
     checks: [nix develop --command pre-commit run --all-files]
     converge: splunk-site
     proof: {query: 'min(gatus_results_endpoint_success{name=~"splunk-.*"})', expected: 1}
@@ -80,7 +87,7 @@ hatchet_docker_work_loop_areas:
       - source: git+https://github.com/hashicorp/agent-skills@5e30fa5c867ba6777c37e4206babfd08049c396f
         path: plugins/terraform/skills/terraform-style-guide
     # Terrakube has no public skill: "terrakube".
-    docs: [https://docs.terrakube.io/]
+    docs: ["https://docs.terrakube.io/"]
     # Runs format, validate and tflint in every root; offline validation needs no Terrakube login.
     checks: [env TERRAKUBE_ENV_OPTIONAL=1 nix develop --command pre-commit run --all-files]
     converge: ""
@@ -106,7 +113,7 @@ hatchet_docker_work_loop_areas:
     repositories: [jpe-ansible/ansible-secrets-management]
     # No fitting public skill: "openbao", "vault secrets".
     skills: []
-    docs: [https://openbao.org/docs/concepts/policies/]
+    docs: ["https://openbao.org/docs/concepts/policies/"]
     checks: *ansible_checks
     converge: security-openbao-config
     proof: {query: 'min(gatus_results_endpoint_success{name="openbao"})', expected: 1}
@@ -125,7 +132,7 @@ hatchet_docker_work_loop_areas:
     repositories: [jpe-ansible/ansible-collection-proxmox]
     # No fitting public skill: "proxmox".
     skills: []
-    docs: [https://pve.proxmox.com/wiki/Category:Reference_Documentation]
+    docs: ["https://pve.proxmox.com/wiki/Category:Reference_Documentation"]
     checks: *ansible_checks
     converge: proxmox-nodes-converge-2-guests
     proof: {query: 'min(up{job="pve_exporter"})', expected: 1}
@@ -152,7 +159,7 @@ hatchet_docker_work_loop_areas:
     repositories: [jpe-ansible/ansible-database, jpe-ansible/ansible-storage]
     # No fitting public skill: "postgres", "zfs", "minio".
     skills: []
-    docs: [https://www.postgresql.org/docs/current/runtime-config.html]
+    docs: ["https://www.postgresql.org/docs/current/runtime-config.html"]
     checks: *ansible_checks
     converge: database-postgres
     proof: {query: 'min(up{job="pgbackrest_exporter"})', expected: 1}
@@ -160,18 +167,7 @@ hatchet_docker_work_loop_areas:
     repositories: [jpe-ansible/ansible-smarthome, jpe-ansible/ansible-collection-home-assistant]
     # No fitting public skill: "home assistant", "jellyfin", "plex sonarr".
     skills: []
-    docs: [https://github.com/home-assistant/home-assistant.io/tree/current/source/_docs/configuration]
+    docs: ["https://github.com/home-assistant/home-assistant.io/tree/current/source/_docs/configuration"]
     checks: *ansible_checks
     converge: smarthome-site
     proof: {query: 'min(gatus_results_endpoint_success{name="homeassistant"})', expected: 1}
-  github-ci:
-    repositories: [JacobPEvans/.github]
-    skills:
-      - source: git+https://github.com/github/awesome-copilot@a76e5d427864407dd014a49602153da65083da3e
-        path: skills/github-actions-hardening
-    docs: []
-    checks: [uvx --with pyyaml --with tiktoken python -m unittest discover -s tests]
-    converge: ""
-    proof:
-      command: gh release view --json tagName,publishedAt
-      expected: a release published after the merge
