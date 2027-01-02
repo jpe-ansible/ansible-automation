@@ -74,8 +74,8 @@ hatchet_docker_work_loop_areas:
   splunk-cribl:
     repositories: [jpe-ansible/ansible-splunk, jpe-cribl/cc-edge-pack-template]
     skills:
-      - source: git+https://github.com/splunk/splunk-agent-skills@0b73ff991dffaf4e47d3107afb250c22b9f2da0c
-        path: skills/field-extraction-and-cim-mapping
+      - path: skills/field-extraction-and-cim-mapping
+        source: git+https://github.com/splunk/splunk-agent-skills@0b73ff991dffaf4e47d3107afb250c22b9f2da0c
     # Cribl has no public skill: "cribl", "cribl pack".
     docs: ["https://docs.cribl.io/stream/packs-standards/"]
     checks: [nix develop --command pre-commit run --all-files]
@@ -84,8 +84,8 @@ hatchet_docker_work_loop_areas:
   opentofu-terrakube:
     repositories: [jpe-opentofu/tf-homelab-apps, jpe-opentofu/tf-proxmox-infrastructure]
     skills:
-      - source: git+https://github.com/hashicorp/agent-skills@5e30fa5c867ba6777c37e4206babfd08049c396f
-        path: plugins/terraform/skills/terraform-style-guide
+      - path: plugins/terraform/skills/terraform-style-guide
+        source: git+https://github.com/hashicorp/agent-skills@5e30fa5c867ba6777c37e4206babfd08049c396f
     # Terrakube has no public skill: "terrakube".
     docs: ["https://docs.terrakube.io/"]
     # Runs format, validate and tflint in every root; offline validation needs no Terrakube login.
@@ -120,8 +120,8 @@ hatchet_docker_work_loop_areas:
   nix:
     repositories: [jpe-nix/nix-hermes, jpe-nix/nix-ai, jpe-nix/nix-home]
     skills:
-      - source: git+https://github.com/olafkfreund/nix-skills@f5c8e8b3b3255e323e5b84192d0b6ed2e79ef4f4
-        path: skills/nix-workflow
+      - path: skills/nix-workflow
+        source: git+https://github.com/olafkfreund/nix-skills@f5c8e8b3b3255e323e5b84192d0b6ed2e79ef4f4
     docs: []
     checks: [nix flake check]
     converge: ""
@@ -149,8 +149,8 @@ hatchet_docker_work_loop_areas:
   observability:
     repositories: [jpe-ansible/ansible-observability, jpe-ansible/ansible-collection-observability]
     skills:
-      - source: git+https://github.com/grafana/skills@dabe5c7b560e7db1067efd0e9a62be3204cd18e8
-        path: skills/grafana-core/promql
+      - path: skills/grafana-core/promql
+        source: git+https://github.com/grafana/skills@dabe5c7b560e7db1067efd0e9a62be3204cd18e8
     docs: []
     checks: *ansible_checks
     converge: observability-prometheus
@@ -171,3 +171,14 @@ hatchet_docker_work_loop_areas:
     checks: *ansible_checks
     converge: smarthome-site
     proof: {query: 'min(gatus_results_endpoint_success{name="homeassistant"})', expected: 1}
+  github-ci:
+    repositories: [jpe-ansible/.github]
+    skills:
+      - path: skills/github-actions-hardening
+        source: git+https://github.com/github/awesome-copilot@a76e5d427864407dd014a49602153da65083da3e
+    docs: []
+    checks: [uvx --with pyyaml pytest -q tests]
+    converge: ""
+    proof:
+      command: gh release view --json tagName,publishedAt
+      expected: a release published after the merge
