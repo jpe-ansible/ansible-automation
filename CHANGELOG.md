@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.2](https://github.com/jpe-ansible/ansible-automation/compare/v0.11.1...v0.11.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hatchet:** deploy the security area with the sign-in baseline job ([#52](https://github.com/jpe-ansible/ansible-automation/issues/52)) ([1af0ae9](https://github.com/jpe-ansible/ansible-automation/commit/1af0ae95bb7e4fdc30231aad60bdda141765eb02))
+
 ## [0.11.1](https://github.com/jpe-ansible/ansible-automation/compare/v0.11.0...v0.11.1) (2027-01-02)
 
 
