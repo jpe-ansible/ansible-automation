@@ -59,8 +59,9 @@ hatchet_docker_work_loop_secrets:
 hatchet_docker_work_loop_audit_task: 11296
 hatchet_docker_work_loop_hindsight_url: "https://hindsight.{{ ingress_domain }}"
 
-# What the work loop knows about each area. The worker reads the SKILL.md at the pinned commit, the maker's documentation
-# in `docs` and the repository's AGENTS.md if it has one. An empty `converge` means that the loop starts no job.
+# What the work loop knows about each area. The worker reads the SKILL.md at the pinned commit, the maker's
+# documentation in `docs` and the repository's AGENTS.md if it has one. An empty `converge` means that the loop
+# starts no job.
 # `proof` shows that the area works afterwards; the task itself names the reading that proves its change.
 hatchet_docker_work_loop_areas:
   splunk-cribl:
