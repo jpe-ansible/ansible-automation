@@ -80,7 +80,9 @@ hatchet_docker_work_loop_areas:
         source: git+https://github.com/splunk/splunk-agent-skills@0b73ff991dffaf4e47d3107afb250c22b9f2da0c
     # Cribl has no public skill: "cribl", "cribl pack".
     docs: ["https://docs.cribl.io/stream/packs-standards/"]
-    checks: [nix develop --command pre-commit run --all-files]
+    checks:
+      - "ansible-splunk: nix develop --command pre-commit run --all-files"
+      - "cc-edge-pack-template: nix develop --command lefthook run pre-commit --all-files"
     converge: splunk-site
     proof: {query: 'min(gatus_results_endpoint_success{name=~"splunk-.*"})', expected: 1}
   opentofu-terrakube:
